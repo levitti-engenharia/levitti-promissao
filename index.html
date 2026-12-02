@@ -497,20 +497,22 @@ function persist(id,body){queues[id]=(queues[id]||Promise.resolve()).then(async(
  if(r.error&&/fetch|network/i.test(r.error.message||'')){await new Promise(x=>setTimeout(x,900));r=await sb.from('lancamentos').upsert(rows,{onConflict:'atv,lote,tipo'})}
  if(r.error)throw r.error}).catch(e=>{toast('Não foi possível salvar: '+(/row-level|permission/i.test(e&&e.message||'')?'seu acesso para lançar não está aprovado':(e&&e.message||'erro'))+'. Tente de novo.');reload()});return queues[id]}
 function applyLocal(id,body){const o=ov[id]=ov[id]?{c:{...(ov[id].c||{})},r:{...(ov[id].r||{})}}:{c:{},r:{}};Object.assign(o.c,body.c||{});Object.assign(o.r,body.r||{});rebuild();renderAll()}
-function write(id,body){if(!canWrite){needAccess();return}applyLocal(id,body);persist(id,body)}
+const LINK={'49':['50'],'50':['49']};/* Revestimento Cerâmico (Azulejo) <-> Piso Cerâmico, Soleira e Rodapé */
+const linkTxt=id=>(LINK[id]||[]).filter(x=>AI[x]).map(x=>' + '+AI[x].name).join('');
+function write(id,body){if(!canWrite){needAccess();return}applyLocal(id,body);persist(id,body);for(const x of (LINK[id]||[])){if(!AI[x])continue;const b={};for(const k of['c','r'])if(body[k]){b[k]={};for(const l in body[k])b[k][l]={...body[k][l]}}applyLocal(x,b);persist(x,b)}}
 function entry(v,extra){return{v,t:Date.now(),u:uid||'',...(extra||{})}}
 function saveSheet(){const l=openLot,id=cur.id;if(!l)return;if(!canWrite){closeSheet();needAccess();return}const body={};
  const nv=sv.v==='done'?($('#sDate').value||today()):sv.v==='prog'?'and':'';
  if(nv!==E[id][LI[l]])body.c={[l]:entry(nv)};
  const r=rv(id,l),obs=$('#sObs').value.trim();
  if((r?r.v||'':'')!==sv.r||(r&&r.o||'')!==obs)body.r={[l]:entry(sv.r,obs?{o:obs}:{o:''})};
- if(!body.c&&!body.r){closeSheet();return}write(id,body);toast('Lançamento salvo: '+cur.name+' · '+l);closeSheet()}
+ if(!body.c&&!body.r){closeSheet();return}write(id,body);toast('Lançamento salvo: '+cur.name+linkTxt(id)+' · '+l);closeSheet()}
 /* ---------- seleção múltipla ---------- */
 function setMulti(on){multi=on;picked.clear();$('#bMulti').setAttribute('aria-pressed',on);$('#mbar').hidden=!on;$('#mDate').value=today();updMulti();renderMap();$('#hint').textContent=on?'Toque nos lotes para selecionar; depois escolha o lançamento abaixo.':'Toque em um lote para lançar o serviço.'}
 function updMulti(){$('#mN').textContent=picked.size+(picked.size===1?' lote':' lotes')}
 function multiApply(k){if(k==='cancel')return setMulti(false);if(!picked.size){toast('Selecione ao menos um lote.');return}const id=cur.id,body={};
  if(k==='conf'){body.r={};picked.forEach(l=>body.r[l]=entry('f',{o:''}))}else{const v=k==='done'?($('#mDate').value||today()):k==='prog'?'and':'';body.c={};picked.forEach(l=>{if(E[id][LI[l]]!==v)body.c[l]=entry(v)})}
- const n=Object.keys(body.c||body.r).length;if(n)write(id,body);toast(n+' lote(s) atualizados em '+cur.name);setMulti(false)}
+ const n=Object.keys(body.c||body.r).length;if(n)write(id,body);toast(n+' lote(s) atualizados em '+cur.name+linkTxt(id));setMulti(false)}
 /* ---------- planilha: importar / exportar ---------- */
 function loadX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error('não foi possível carregar o leitor de planilhas'));document.head.appendChild(s)})}
 function serialISO(v){if(typeof v==='number'&&v>30000&&v<80000)return new Date(Math.round((v-25569)*DAY)).toISOString().slice(0,10);if(typeof v==='string'){const m=v.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+p2(m[2])+'-'+p2(m[1])}}if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);return''}
