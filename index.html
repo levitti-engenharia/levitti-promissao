@@ -217,6 +217,12 @@ h1,.big,.kpi b,.tabs button,h2{font-family:Jost,"Barlow Semi Condensed",sans-ser
 .tabs button{border:1.5px solid var(--line);border-bottom:0;margin-right:0;border-radius:10px 10px 0 0;font-weight:500;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 @media(max-width:700px){.brand{gap:12px}.brand .logo{height:44px}.brand .ttl{border-left:0;padding-left:0;flex-basis:100%}.stamp{padding:18px 16px 14px}}
+.idle-msg{display:none}
+.board.idle>*:not(.idle-msg){display:none!important}
+.board.idle .idle-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:min(60vh,520px);padding:32px 20px}
+.idle-msg h2{margin:0;font-size:26px;font-weight:500}
+.idle-msg p{margin:0;max-width:420px;color:var(--mute)}
+.idle-ic{width:64px;height:64px;transform:rotate(45deg);border-radius:8px;background:linear-gradient(135deg,#63b99f,#14a89e 40%,#0b6c93 70%,#071b6f);opacity:.9;margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -259,7 +265,8 @@ h1,.big,.kpi b,.tabs button,h2{font-family:Jost,"Barlow Semi Condensed",sans-ser
    <div class="list" id="list"></div>
   </aside>
 
-  <section class="card board" aria-label="Mapa de produção">
+  <section class="card board idle" id="pBoard" aria-label="Mapa de produção">
+   <div class="idle-msg"><div class="idle-ic"></div><h2>Escolha um serviço</h2><p>Selecione um serviço na lista para ver o mapa de produção, os prazos e o andamento casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('aside').classList.add('on')">Escolher serviço</button></div>
    <div class="bhead">
     <div>
      <button class="btn only-m" id="bOpenL" type="button" style="margin-bottom:10px">Trocar serviço</button>
@@ -401,7 +408,7 @@ const QN={A:32,B:22,C:36,D:38};
 
 let ov={}, db=null, user=null, uid=null, canWrite=false, names={}, perfil=null, sb=null;
 let E={};               // efetivo: id -> [valor por lote]
-let cur=null, filt='exec', quad='T', zoom=1, multi=false, picked=new Set(), openLot=null, qtxt='';
+let chosen=false,fchosen=false,cur=null, filt='exec', quad='T', zoom=1, multi=false, picked=new Set(), openLot=null, qtxt='';
 const st={from:'',to:''};
 
 function rebuild(){E={};for(const a of ACTS){const o=(ov[a.id]&&ov[a.id].c)||{};E[a.id]=a.base.map((v,i)=>{const x=o[LOTS[i]];return x&&typeof x==='object'?String(x.v??''):v})}}
@@ -428,7 +435,7 @@ function renderList(){
   const show=filt==='all'||(filt==='exec'&&(p.k==='ok'||p.k==='late'||p.k==='stop'))||(filt==='todo'&&p.k==='todo')||(filt==='fim'&&p.k==='fim');
   if(!show||(qtxt&&!norm(a.name).includes(qtxt)))continue;n++;
   const cr=cron(a);const tag=cr&&p.k!=='fim'&&cr.saldo<0?`<span class="tag late">${-cr.saldo} casas atrasadas</span>`:cr&&p.k!=='fim'&&cr.planned>0?'<span class="tag ok">Em dia com o cronograma</span>':p.k==='stop'?'<span class="tag late">Parado há 14 dias</span>':p.k==='late'?'<span class="tag late">Abaixo do ritmo</span>':p.k==='ok'?'<span class="tag ok">No ritmo</span>':'';
-  out.push(`<button class="it" data-id="${a.id}" aria-current="${cur&&cur.id===a.id}"><span class="nm">${esc(a.name)}</span><span class="ct">${p.d}/${LOTS.length}</span>${tag?`<span>${tag}</span><span></span>`:''}<span class="bar"><i style="width:${p.d/LOTS.length*100}%"></i><i style="width:${p.p/LOTS.length*100}%"></i></span></button>`)}
+  out.push(`<button class="it" data-id="${a.id}" aria-current="${chosen&&cur&&cur.id===a.id}"><span class="nm">${esc(a.name)}</span><span class="ct">${p.d}/${LOTS.length}</span>${tag?`<span>${tag}</span><span></span>`:''}<span class="bar"><i style="width:${p.d/LOTS.length*100}%"></i><i style="width:${p.p/LOTS.length*100}%"></i></span></button>`)}
  L.innerHTML=out.join('')||'<p class="empty" style="padding:10px">Nenhum serviço neste filtro.</p>';
  $('#nAct').textContent=n+' de '+ACTS.length;
 }
@@ -605,7 +612,7 @@ function setTab(t){ftab=t;document.querySelectorAll('#tabs button').forEach(b=>b
 function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').innerHTML='<p class="empty" style="padding:10px">Carregando conferências…</p>';return}
  const f=FV.fvs[fcur];
  $('#fvList').innerHTML=FV.fvs.map((x,i)=>{const c=fcount(x,'T'),ok=(c['4']||0)+(c['7']||0)+(c['8']||0),sem=c['0']||0,rec=c['5']||0,ri=c['2']||0;const bad=rec+ri;
-  return `<button class="it" data-i="${i}" aria-current="${i===fcur}"><span class="nm">${esc(x.n)}${x.fvs?`<span class="hint"> · ${esc(x.fvs)}</span>`:''}</span><span class="ct">${ok}/${LOTS.length}</span>${bad?`<span><span class="tag late">${bad} recusada${bad>1?'s':''}/reinspeção</span></span><span></span>`:sem===LOTS.length?'<span><span class="tag">sem fichas</span></span><span></span>':''}<span class="bar"><i style="width:${ok/LOTS.length*100}%"></i><i style="width:${((c['3']||0)+(c['9']||0)+(c['6']||0)+(c['1']||0))/LOTS.length*100}%;background:var(--conf)"></i></span></button>`}).join('');
+  return `<button class="it" data-i="${i}" aria-current="${fchosen&&i===fcur}"><span class="nm">${esc(x.n)}${x.fvs?`<span class="hint"> · ${esc(x.fvs)}</span>`:''}</span><span class="ct">${ok}/${LOTS.length}</span>${bad?`<span><span class="tag late">${bad} recusada${bad>1?'s':''}/reinspeção</span></span><span></span>`:sem===LOTS.length?'<span><span class="tag">sem fichas</span></span><span></span>':''}<span class="bar"><i style="width:${ok/LOTS.length*100}%"></i><i style="width:${((c['3']||0)+(c['9']||0)+(c['6']||0)+(c['1']||0))/LOTS.length*100}%;background:var(--conf)"></i></span></button>`}).join('');
  $('#fvN').textContent=FV.fvs.length+' FVS';
  $('#fvName').textContent=f.n;const rp=f.resp||{};const rs=[...new Set(Object.values(rp).filter(Boolean))];
  $('#fvMeta').textContent=[f.fvs?'Ficha '+f.fvs:'Sem ficha aberta no Construpoint',f.cp&&f.cp.toUpperCase()!==f.n.toUpperCase()?'Modelo: '+f.cp:'',rs.length?'Responsável: '+(rs.length===1?rs[0]:'ABCD'.split('').filter(q=>rp[q]).map(q=>q+': '+rp[q]).join(' · ')):''].filter(Boolean).join(' · ');
@@ -633,13 +640,13 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  $('.stamp').after(tabs);
  const v=document.createElement('div');v.id='fvsView';v.hidden=true;
  v.innerHTML=`<div class="main"><aside class="card" id="fvAside" aria-label="FVS"><div class="ahead"><h2>FVS <span class="hint" id="fvN"></span><button class="btn only-m" id="fvClose" type="button">Fechar</button></h2><p class="hint" style="margin:0">Situação das fichas no Construpoint, casa a casa.</p></div><div class="list" id="fvList"></div></aside>
- <section class="card board" aria-label="Mapa de conferências"><div class="bhead"><div><button class="btn only-m" id="fvOpen" type="button" style="margin-bottom:10px">Trocar FVS</button><h2 id="fvName">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
+ <section class="card board idle" id="fvBoard" aria-label="Mapa de conferências"><div class="idle-msg"><div class="idle-ic"></div><h2>Escolha uma FVS</h2><p>Selecione uma FVS na lista para ver no mapa a situação das fichas casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('fvAside').classList.add('on')">Escolher FVS</button></div><div class="bhead"><div><button class="btn only-m" id="fvOpen" type="button" style="margin-bottom:10px">Trocar FVS</button><h2 id="fvName">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
  <div class="tools"><div class="chips" id="fvQd" role="group" aria-label="Quadra"><button class="chip" data-q="T" aria-pressed="true">Todas</button><button class="chip" data-q="A" aria-pressed="false">Quadra A</button><button class="chip" data-q="B" aria-pressed="false">Quadra B</button><button class="chip" data-q="C" aria-pressed="false">Quadra C</button><button class="chip" data-q="D" aria-pressed="false">Quadra D</button></div></div>
  <div class="mapwrap" id="fvMw"><svg id="fvMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa de conferências"></svg></div>
  <div class="legend" id="fvLeg"></div><p class="hint" style="margin:10px 0 0">Toque em um lote para ver todas as FVS daquela casa.</p><p class="hint" id="fvSrc" style="margin:6px 0 0"></p></section></div>`;
  $('.kpis').before(v);
  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
- $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;renderFvs();$('#fvAside').classList.remove('on')});
+ $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;fchosen=true;$('#fvBoard').classList.remove('idle');renderFvs();$('#fvAside').classList.remove('on')});
  $('#fvQd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fquad=b.dataset.q;document.querySelectorAll('#fvQd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderFvs()});
  $('#fvMap').addEventListener('click',e=>{const g=e.target.closest('.lot');if(g)fvLot(g.dataset.l)});
  $('#fvMap').addEventListener('keydown',e=>{const g=e.target.closest('.lot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fvLot(g.dataset.l)}});
@@ -655,7 +662,7 @@ function modal(title,html,btns){$('#mT').textContent=title;$('#mB').innerHTML=ht
  btns.forEach(([lb,fn],i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===btns.length-1?' pri':'');b.textContent=lb;b.onclick=async()=>{$('#modal').hidden=true;if(fn)await fn()};f.appendChild(b)});$('#modal').hidden=false;f.lastChild&&f.lastChild.focus()}
 function useCap(n){try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}}
 function setSync(k,txt){$('#sync').innerHTML=`<span class="dot ${k}"></span><span>${esc(txt)}</span>`}
-function select(id){cur=AI[id];if(openLot)closeSheet();if(multi)setMulti(false);renderAll();$('#aside').classList.remove('on')}
+function select(id){cur=AI[id];chosen=true;$('#pBoard').classList.remove('idle');if(openLot)closeSheet();if(multi)setMulti(false);renderAll();$('#aside').classList.remove('on')}
 function renderAll(){cronAll();renderList();renderHead();renderMap();renderKpis();renderPeriod();renderLog();if(openLot)renderSheet()}
 
 /* ---------- eventos ---------- */
