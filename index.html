@@ -307,6 +307,7 @@ h1,.big,.kpi b,.tabs button,h2{font-family:Jost,"Barlow Semi Condensed",sans-ser
     <button class="btn" data-m="done" type="button">Concluído</button>
     <button class="btn" data-m="prog" type="button">Em andamento</button>
     <button class="btn" data-m="conf" type="button">Conferido</button>
+    <button class="btn" data-m="pend" type="button">Pendência</button>
     <button class="btn" data-m="none" type="button">Limpar</button>
     <button class="btn" data-m="cancel" type="button">Cancelar</button>
    </div>
@@ -565,6 +566,7 @@ function saveSheet(){const l=openLot,id=cur.id;if(!l)return;if(!canWrite){closeS
 function setMulti(on){multi=on;picked.clear();$('#bMulti').setAttribute('aria-pressed',on);$('#mbar').hidden=!on;$('#mDate').value=today();updMulti();renderMap();$('#hint').textContent=on?'Toque nos lotes para selecionar; depois escolha o lançamento abaixo.':'Toque em um lote para lançar o serviço.'}
 function updMulti(){$('#mN').textContent=picked.size+(picked.size===1?' lote selecionado':' lotes selecionados');const ls=LOTS.filter(l=>picked.has(l)),mL=$('#mL');if(mL)mL.textContent=ls.length?ls.join(', '):'Nenhum lote selecionado ainda.'}
 function multiApply(k){if(k==='cancel')return setMulti(false);if(!picked.size){toast('Selecione ao menos um lote.');return}const id=cur.id,body={};
+ if(k==='pend'){const ls=LOTS.filter(l=>picked.has(l));modal('Pendência em '+ls.length+(ls.length===1?' lote':' lotes'),`<p style="margin-top:0">${esc(cur.name)} · ${esc(ls.join(', '))}</p><label class="fld"><span>Observação (vale para todos os lotes selecionados)</span><textarea id="mpObs" maxlength="400" placeholder="Ex.: falta acabamento na janela do quarto"></textarea></label>`,[['Cancelar',null],['Salvar pendência',()=>{const o=($('#mpObs')||{}).value||'';body.r={};ls.forEach(l=>body.r[l]=entry('p',{o:o.trim()}));write(id,body);toast(ls.length+' lote(s) com pendência em '+cur.name+linkTxt(id));setMulti(false)}]]);return}
  if(k==='conf'){body.r={};picked.forEach(l=>body.r[l]=entry('f',{o:''}))}else{const v=k==='done'?($('#mDate').value||today()):k==='prog'?'and':'';body.c={};picked.forEach(l=>{if(E[id][LI[l]]!==v)body.c[l]=entry(v)})}
  const n=Object.keys(body.c||body.r).length;if(n)write(id,body);toast(n+' lote(s) atualizados em '+cur.name+linkTxt(id));setMulti(false)}
 /* ---------- planilha: importar / exportar ---------- */
