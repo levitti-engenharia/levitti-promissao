@@ -224,6 +224,8 @@ h1,.big,.kpi b,.tabs button,h2{font-family:Jost,"Barlow Semi Condensed",sans-ser
 .idle-msg p{margin:0;max-width:420px;color:var(--mute)}
 .idle-ic{width:64px;height:64px;transform:rotate(45deg);border-radius:8px;background:linear-gradient(135deg,#63b99f,#14a89e 40%,#0b6c93 70%,#071b6f);opacity:.9;margin-bottom:14px}
 .lot.prog.late polygon{fill:var(--prog);stroke:var(--pend);stroke-width:3}.lot.prog.late text,.lot.prog.late .d{fill:#1a1300}
+.lot.picked polygon{stroke:var(--sel)!important;stroke-width:5!important;stroke-dasharray:none!important}.lot.picked .n{font-weight:800;text-decoration:underline}
+.multibar .mL{flex-basis:100%;font-size:13px;opacity:.9;line-height:1.35}
 </style>
 </head>
 <body>
@@ -300,7 +302,7 @@ h1,.big,.kpi b,.tabs button,h2{font-family:Jost,"Barlow Semi Condensed",sans-ser
     <label style="flex:0 1 240px">Ir direto ao lote<select id="goLot"></select></label>
    </div>
    <div class="multibar" id="mbar" hidden>
-    <b id="mN">0 lotes</b>
+    <b id="mN">0 lotes</b><span class="mL" id="mL"></span>
     <input type="date" id="mDate" aria-label="Data de conclusão">
     <button class="btn" data-m="done" type="button">Concluído</button>
     <button class="btn" data-m="prog" type="button">Em andamento</button>
@@ -561,7 +563,7 @@ function saveSheet(){const l=openLot,id=cur.id;if(!l)return;if(!canWrite){closeS
  if(!body.c&&!body.r){closeSheet();return}write(id,body);toast('Lançamento salvo: '+cur.name+linkTxt(id)+' · '+l);closeSheet()}
 /* ---------- seleção múltipla ---------- */
 function setMulti(on){multi=on;picked.clear();$('#bMulti').setAttribute('aria-pressed',on);$('#mbar').hidden=!on;$('#mDate').value=today();updMulti();renderMap();$('#hint').textContent=on?'Toque nos lotes para selecionar; depois escolha o lançamento abaixo.':'Toque em um lote para lançar o serviço.'}
-function updMulti(){$('#mN').textContent=picked.size+(picked.size===1?' lote':' lotes')}
+function updMulti(){$('#mN').textContent=picked.size+(picked.size===1?' lote selecionado':' lotes selecionados');const ls=LOTS.filter(l=>picked.has(l)),mL=$('#mL');if(mL)mL.textContent=ls.length?ls.join(', '):'Nenhum lote selecionado ainda.'}
 function multiApply(k){if(k==='cancel')return setMulti(false);if(!picked.size){toast('Selecione ao menos um lote.');return}const id=cur.id,body={};
  if(k==='conf'){body.r={};picked.forEach(l=>body.r[l]=entry('f',{o:''}))}else{const v=k==='done'?($('#mDate').value||today()):k==='prog'?'and':'';body.c={};picked.forEach(l=>{if(E[id][LI[l]]!==v)body.c[l]=entry(v)})}
  const n=Object.keys(body.c||body.r).length;if(n)write(id,body);toast(n+' lote(s) atualizados em '+cur.name+linkTxt(id));setMulti(false)}
