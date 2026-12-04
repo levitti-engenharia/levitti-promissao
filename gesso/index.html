@@ -60,6 +60,7 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
     <div class="kpis" id="kpis">
       <div class="kpi"><b id="kEst">0</b><span>sacos em estoque</span></div>
       <div class="kpi"><b id="kEnt">0</b><span>entregues de 3.584</span></div>
+      <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
       <div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
       <div class="kpi"><b id="kSem">0</b><span>consumidos na semana</span></div>
       <div class="kpi"><b id="kAnd">0</b><span>casas em andamento</span></div>
@@ -297,7 +298,7 @@ function drawKpis(){
   const h=hoje(),seg=segunda();let ch=0,cs=0;
   for(const m of movs)if(m.tipo==='consumo'){if(m.data===h)ch+=+m.qtd;if(m.data>=seg&&m.data<=h)cs+=+m.qtd}
   let na=0,nk=0;for(const k of KEYS){const t=stOf(k);if(t==='andamento')na++;else if(t==='concluida')nk++}$('kAnd').textContent=na;$('kOk').textContent=nk+'/128';
-  $('kEst').textContent=fmt(est);$('kEnt').textContent=fmt(ent);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
+  {let ct=0;for(const k in stats)ct+=stats[k].con;ct=Math.round(ct*100)/100;const pv=CAP*KEYS.length;$('kTot').textContent=fmt(ct);$('kTotS').textContent='consumidos no total · '+(ct/pv*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% de '+fmt(pv)}$('kEst').textContent=fmt(est);$('kEnt').textContent=fmt(ent);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
 }
 
 function drawQuadras(){
