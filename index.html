@@ -816,5 +816,8 @@ $('#bAuth').onclick=async()=>{if(!sb){toast('O banco de dados ainda não está c
 </script>
 <script>/* janelas acompanham o zoom de pinça do celular */(()=>{const vv=window.visualViewport;const o=document.createElement('div');o.id='ovl';document.body.appendChild(o);['scrim','sheet','modal','toast'].forEach(i=>{const e=document.getElementById(i);if(e)o.appendChild(e)});const f=()=>{if(!vv)return;const s=vv.scale||1;if(s<1.01){o.style.width=o.style.height=o.style.transform='';return}o.style.width=vv.width*s+'px';o.style.height=vv.height*s+'px';o.style.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/s)+')'};if(vv){vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}f()})()</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>(()=>{const tg=()=>{const s=document.querySelector('.stamp'),t=document.getElementById('tabs');return s?s.getBoundingClientRect().bottom+scrollY+(t?parseFloat(getComputedStyle(t).marginTop)||0:0):0};const last=new WeakMap();
+document.addEventListener('scroll',e=>{const el=e.target;if(!el||!el.matches||!el.matches('#list,#mw,#log,#fvList,#fvMw'))return;const y=el.scrollTop,p=last.get(el)||0;last.set(el,y);if(y<=p)return;const a=el.closest('aside');if(a&&getComputedStyle(a).position==='fixed')return;const t=tg();if(t-scrollY>1)scrollTo({top:t,behavior:'smooth'})},{capture:true,passive:true});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tabs button[data-t]');if(b&&b.dataset.t!=='gesso')requestAnimationFrame(()=>{const t=tg();if(scrollY>t)scrollTo(0,t)})},true)})();</script>
 </body>
 </html>
