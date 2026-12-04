@@ -1,15 +1,26 @@
-/* Produção Levitti: permite instalar o app e abrir a última versão vista quando estiver sem sinal.
-   Sempre busca na rede primeiro; o banco de dados (Supabase) nunca passa por aqui. */
-const CACHE = 'levitti-v1';
-self.addEventListener('install', e => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Produção Levitti: app instalável que também funciona sem internet.
+   Guarda a última versão das páginas e das bibliotecas (Supabase, fontes, leitor de planilha)
+   e usa a cópia guardada quando não há sinal. O banco de dados (Supabase) nunca passa por aqui. */
+const CACHE = 'levitti-v2';
+const EXT = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
+const BASE = ['./', './index.html', './fvs.json', './manifest.webmanifest', './gesso/', './gesso/?embed=1'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(BASE.map(u => c.add(u).catch(() => {}))))); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url), same = u.origin === location.origin;
+  if (!same && !EXT.includes(u.hostname)) return;
   e.respondWith(
     fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('./')))
+    }).catch(async () => {
+      const c = await caches.open(CACHE);
+      let r = await c.match(req);
+      if (!r && same) r = await c.match(req, { ignoreSearch: true });
+      if (!r && same && req.mode === 'navigate') r = await c.match('./');
+      return r || Response.error();
+    })
   );
 });
