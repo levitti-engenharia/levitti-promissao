@@ -79,6 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 #map .lot:hover rect,#map .lot:focus rect{stroke:var(--org);stroke-width:3;outline:none}
 #map .lot.sel rect{stroke:var(--org);stroke-width:4}
 #map .lot.dim{opacity:.22}
+#map.vert{min-width:0;width:100%;max-width:640px;margin:0 auto}#map .lot polygon{stroke:light-dark(#8e97a2,#465264);stroke-width:1}#map .lot:hover polygon,#map .lot:focus polygon{stroke:var(--org);stroke-width:3;outline:none}#map .lot.sel polygon{stroke:var(--org);stroke-width:4}
 #map text{font-family:Barlow,sans-serif;pointer-events:none}
 .leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:10px}
 .leg i{display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:6px;border:1px solid light-dark(#8e97a2,#465264)}
@@ -242,7 +243,30 @@ const corO=s=>s==='concluida'?'var(--ok)':s==='andamento'?'var(--and)':'var(--em
 const stOf=k=>sts[k]?.s||'nao';
 const SNOME={nao:'Não iniciada',andamento:'Em andamento',concluida:'Concluída'};
 
+let GEO=null;
+function loadGeo(){try{const e=window.parent!==window&&window.parent.document.getElementById('geo');if(e){GEO=JSON.parse(e.textContent);return Promise.resolve()}}catch(_){}
+ return fetch('../index.html',{cache:'no-cache'}).then(r=>r.text()).then(t=>{const m=t.match(/<script id="geo" type="application\/json">([\s\S]*?)<\/script>/);if(m)GEO=JSON.parse(m[1])}).catch(()=>{})}
+loadGeo().then(()=>{if(GEO)try{render()}catch(_){}});
+// mapa na vertical, com a mesma planta do mapa de produção
+function drawMapV(){
+  const P=p=>p.map(q=>q.join(',')).join(' '),cen=p=>{let x=0,y=0;p.forEach(q=>{x+=q[0];y+=q[1]});return[x/p.length,y/p.length]},bb=ps=>{const xs=ps.flat().map(q=>q[0]),ys=ps.flat().map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+  const svg=$('map');svg.setAttribute('viewBox','0 0 '+GEO.W+' '+GEO.H);svg.classList.add('vert');
+  const g=[];
+  g.push(`<polygon points="${P(GEO.site)}" fill="var(--road)" opacity=".55"/>`);
+  const lc=cen(GEO.lazer);g.push(`<polygon points="${P(GEO.lazer)}" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/><text x="${lc[0]}" y="${lc[1]+5}" text-anchor="middle" font-size="16" fill="var(--mute)">Área de lazer</text>`);
+  for(const l of LOTS){
+    const p=GEO.lots[l.q+pad(l.n)];if(!p)continue;const b=bb([p]),[cx,cy]=cen(p),w=b[2]-b[0];
+    const s=stats[l.k],e=s.est,st=stOf(l.k),dim=filtro&&l.q!==filtro?' dim':'',sc=sel.has(l.k)?' sel':'';
+    const fill=modo==='obra'?corO(st):corE(e),tc=(modo==='obra'?st==='concluida':e>=28)?'#fff':'var(--ink)';
+    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):`${s.ent}/${CAP}`;
+    const faixa=modo==='est'&&st!=='nao'?`<rect x="${b[2]-w*.42-6}" y="${b[1]+5}" width="${w*.42}" height="7" rx="2" fill="${corO(st)}" stroke="none"/>`:'';
+    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} sacos, ${SNOME[st]}"><polygon points="${P(p)}" fill="${fill}"/>${faixa}<text x="${b[0]+7}" y="${b[1]+14}" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="${e>99?14:17}" font-weight="700" fill="${tc}">${e===0?'·':e}</text><text x="${b[2]-6}" y="${b[3]-5}" text-anchor="end" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text></g>`);
+  }
+  for(const q of ['A','B','C','D']){const ps=LOTS.filter(l=>l.q===q).map(l=>GEO.lots[l.q+pad(l.n)]).filter(Boolean);if(!ps.length)continue;const b=bb(ps);g.push(`<g><circle cx="${(b[0]+b[2])/2}" cy="${b[1]-17}" r="13" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="${(b[0]+b[2])/2}" y="${b[1]-12}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${q}</text></g>`)}
+  svg.innerHTML=g.join('');
+}
 function drawMap(){
+  if(GEO)return drawMapV();
   const g=[];
   // ruas
   g.push(`<rect x="30" y="140" width="1240" height="40" rx="20" fill="var(--road)"/>`);
