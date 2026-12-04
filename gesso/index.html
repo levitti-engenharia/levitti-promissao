@@ -113,7 +113,7 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
     <p style="margin:4px 0 12px;color:var(--mute)" id="bulkList">Toque nos lotes do mapa para selecionar.</p>
     <div class="grid">
       <label>Tipo<select id="bTipo"><option value="entrada">Entrada (entrega)</option><option value="consumo">Consumo</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
-      <label>Sacos por lote<input id="bQtd" type="number" min="1" step="1" value="28" inputmode="numeric"></label>
+      <label>Sacos por lote<input id="bQtd" type="number" min="0.01" step="any" value="28" inputmode="decimal"></label>
       <label>Data<input id="bData" type="date"></label>
       <label>Observação<input id="bObs" placeholder="Ex.: NF 1234, caminhão 2"></label>
       <button class="pri" type="submit">Lançar</button>
@@ -162,7 +162,7 @@ dialog::backdrop{background:#0008}
     <form id="fm" autocomplete="off">
       <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrada</button><button type="button" data-t="consumo" aria-pressed="false">Consumo</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
       <div class="grid">
-        <label>Sacos<input id="fQtd" type="number" min="1" step="1" required inputmode="numeric"></label>
+        <label>Sacos<input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
         <label>Data<input id="fData" type="date" required></label>
         <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução, perda…)</option></select></label>
         <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
@@ -240,7 +240,7 @@ let sts={},modo='est',movs=[],stats={},filtro='',bulk=false,sel=new Set(),aberto
 function calc(){
   stats={};KEYS.forEach(k=>stats[k]={ent:0,con:0,sai:0,est:0});
   for(const m of movs){const s=stats[m.lote];if(!s)continue;const q=+m.qtd||0;if(m.tipo==='entrada')s.ent+=q;else if(m.tipo==='consumo')s.con+=q;else if(m.tipo==='saida')s.sai+=q}
-  for(const k in stats){const s=stats[k];s.est=s.ent-s.con-s.sai}
+  for(const k in stats){const s=stats[k];for(const f of ['ent','con','sai'])s[f]=Math.round(s[f]*100)/100;s.est=Math.round((s.ent-s.con-s.sai)*100)/100}
 }
 const corE=e=>e<=0?'var(--empty)':e<10?'var(--b1)':e<28?'var(--b2)':'var(--b3)';
 const corO=s=>s==='concluida'?'var(--ok)':s==='andamento'?'var(--and)':'var(--empty)';
@@ -262,9 +262,9 @@ function drawMapV(){
     const p=GEO.lots[l.q+pad(l.n)];if(!p)continue;const b=bb([p]),[cx,cy]=cen(p),w=b[2]-b[0];
     const s=stats[l.k],e=s.est,st=stOf(l.k),dim=filtro&&l.q!==filtro?' dim':'',sc=sel.has(l.k)?' sel':'';
     const fill=modo==='obra'?corO(st):corE(e),tc=(modo==='obra'?st==='concluida':e>=28)?'#fff':'var(--ink)';
-    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):`${s.ent}/${CAP}`;
+    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):`${fmt(s.ent)}/${CAP}`;
     const faixa=modo==='est'&&st!=='nao'?`<rect x="${b[2]-w*.42-6}" y="${b[1]+5}" width="${w*.42}" height="7" rx="2" fill="${corO(st)}" stroke="none"/>`:'';
-    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} sacos, ${SNOME[st]}"><polygon points="${P(p)}" fill="${fill}"/>${faixa}<text x="${b[0]+7}" y="${b[1]+14}" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="${e>99?14:17}" font-weight="700" fill="${tc}">${e===0?'·':e}</text><text x="${b[2]-6}" y="${b[3]-5}" text-anchor="end" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text></g>`);
+    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} sacos, ${SNOME[st]}"><polygon points="${P(p)}" fill="${fill}"/>${faixa}<text x="${b[0]+7}" y="${b[1]+14}" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="${e>99?14:17}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e)}</text><text x="${b[2]-6}" y="${b[3]-5}" text-anchor="end" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text></g>`);
   }
   for(const q of ['A','B','C','D']){const ps=LOTS.filter(l=>l.q===q).map(l=>GEO.lots[l.q+pad(l.n)]).filter(Boolean);if(!ps.length)continue;const b=bb(ps);g.push(`<g><circle cx="${(b[0]+b[2])/2}" cy="${b[1]-17}" r="13" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="${(b[0]+b[2])/2}" y="${b[1]-12}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${q}</text></g>`)}
   svg.innerHTML=g.join('');
@@ -285,9 +285,9 @@ function drawMap(){
   for(const l of LOTS){
     const s=stats[l.k],e=s.est,st=stOf(l.k),dim=filtro&&l.q!==filtro?' dim':'',sc=sel.has(l.k)?' sel':'';
     const fill=modo==='obra'?corO(st):corE(e),tc=(modo==='obra'?st==='concluida':e>=28)?'#fff':'var(--ink)';
-    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):`${s.ent}/${CAP}`;
+    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):`${fmt(s.ent)}/${CAP}`;
     const faixa=modo==='est'&&st!=='nao'?`<rect x="${l.x+2}" y="${l.y+H-14}" width="${W-4}" height="12" fill="${corO(st)}"/>${st==='concluida'?`<text x="${l.x+W/2}" y="${l.y+H-4}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">✓</text>`:''}`:'';
-    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} sacos, ${SNOME[st]}"><rect x="${l.x+1}" y="${l.y+1}" width="${W-2}" height="${H-2}" rx="2" fill="${fill}"/><text x="${l.x+W/2}" y="${l.y+16}" text-anchor="middle" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${l.x+W/2}" y="${l.y+56}" text-anchor="middle" font-size="${e>99?13:16}" font-weight="700" fill="${tc}">${e===0?'·':e}</text>${faixa||`<text x="${l.x+W/2}" y="${l.y+88}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text>`}${modo==='est'&&faixa?`<text x="${l.x+W/2}" y="${l.y+76}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".75">${s.ent}/${CAP}</text>`:''}</g>`);
+    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} sacos, ${SNOME[st]}"><rect x="${l.x+1}" y="${l.y+1}" width="${W-2}" height="${H-2}" rx="2" fill="${fill}"/><text x="${l.x+W/2}" y="${l.y+16}" text-anchor="middle" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${l.x+W/2}" y="${l.y+56}" text-anchor="middle" font-size="${e>99?13:16}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e)}</text>${faixa||`<text x="${l.x+W/2}" y="${l.y+88}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text>`}${modo==='est'&&faixa?`<text x="${l.x+W/2}" y="${l.y+76}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".75">${fmt(s.ent)}/${CAP}</text>`:''}</g>`);
   }
   $('map').innerHTML=g.join('');
 }
@@ -321,26 +321,26 @@ async function resolverNomes(ids){
 function drawUlt(){
   const ult=movs.slice().sort((a,b)=>ordem(b,a)).slice(0,25);
   $('ultVazio').hidden=ult.length>0;
-  $('ult').innerHTML=ult.map(m=>`<tr><td>${br(m.data)}</td><td><a href="#" data-k="${esc(m.lote)}" style="color:inherit;font-weight:600">${esc(m.lote)}</a></td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||esc(m.tipo)}</td><td class="n">${+m.qtd||0}</td><td>${esc(m.obs)}</td></tr>`).join('');
+  $('ult').innerHTML=ult.map(m=>`<tr><td>${br(m.data)}</td><td><a href="#" data-k="${esc(m.lote)}" style="color:inherit;font-weight:600">${esc(m.lote)}</a></td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||esc(m.tipo)}</td><td class="n">${fmt(+m.qtd||0)}</td><td>${esc(m.obs)}</td></tr>`).join('');
 }
 
 function drawLote(){
   const k=aberto,s=stats[k],l=LOTS.find(x=>x.k===k);
   $('dTit').textContent='Lote '+k;$('dSub').textContent='Quadra '+l.q+' · lote '+pad(l.n);
-  $('nEst').textContent=s.est;$('nEnt').textContent=s.ent;$('nCon').textContent=s.con;$('nSai').textContent=s.sai;
+  $('nEst').textContent=fmt(s.est);$('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);
   const base=Math.max(CAP,s.ent);
   $('meter').innerHTML=`<i style="width:${s.con/base*100}%;background:var(--b3)"></i><i style="width:${Math.max(s.est,0)/base*100}%;background:var(--b2)"></i><i style="width:${s.sai/base*100}%;background:var(--org)"></i>`;
   const falta=CAP-s.ent;
-  $('mTxt').textContent=falta>0?`Faltam ${falta} sacos para completar os ${CAP} previstos.`:falta===0?`Os ${CAP} sacos previstos já foram entregues.`:`Entregue ${-falta} saco(s) acima do previsto.`;
+  $('mTxt').textContent=falta>0?`Faltam ${fmt(Math.round(falta*100)/100)} sacos para completar os ${CAP} previstos.`:falta===0?`Os ${CAP} sacos previstos já foram entregues.`:`Entregue ${-falta} saco(s) acima do previsto.`;
   const st=stOf(k),si=sts[k];
   $('sts').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.s===st);b.disabled=false});
   let info=si&&si.s!=='nao'?`${SNOME[st]} desde ${br(si.data)}${quem(si.por)?' · marcado por '+quem(si.por):''}.`:'Casa ainda não iniciada.';
   if(st==='concluida'&&s.est>0)info+=` Atenção: ainda há ${s.est} saco(s) neste lote. Lance saída ou transfira para outro lote.`;
   $('stInfo').textContent=info;
   const ms=movs.filter(m=>m.lote===k).sort(ordem);let saldo=0;
-  const rows=ms.map(m=>{const q=+m.qtd||0;saldo+=m.tipo==='entrada'?q:-q;const ob=m.obs||'';return{m,saldo,ob}}).reverse();
+  const rows=ms.map(m=>{const q=+m.qtd||0;saldo=Math.round((saldo+(m.tipo==='entrada'?q:-q))*100)/100;const ob=m.obs||'';return{m,saldo,ob}}).reverse();
   $('histVazio').hidden=rows.length>0;
-  $('hist').innerHTML=rows.map(({m,saldo,ob})=>`<tr><td>${br(m.data)}</td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||''}</td><td class="n">${m.tipo==='entrada'?'+':'−'}${+m.qtd||0}</td><td class="n">${saldo}</td><td>${esc(ob)}</td><td>${esc(quem(m.por))}</td><td>${podeEscrever?`<button class="del" data-del="${esc(m.id)}">Excluir</button>`:''}</td></tr>`).join('');
+  $('hist').innerHTML=rows.map(({m,saldo,ob})=>`<tr><td>${br(m.data)}</td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||''}</td><td class="n">${m.tipo==='entrada'?'+':'−'}${fmt(+m.qtd||0)}</td><td class="n">${fmt(saldo)}</td><td>${esc(ob)}</td><td>${esc(quem(m.por))}</td><td>${podeEscrever?`<button class="del" data-del="${esc(m.id)}">Excluir</button>`:''}</td></tr>`).join('');
   resolverNomes([...new Set(ms.map(m=>m.por).concat(si?.por||[]).filter(Boolean))]);
 }
 
@@ -410,10 +410,10 @@ $('dlg').addEventListener('close',()=>{aberto=null});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
 $('fm').addEventListener('submit',async e=>{
-  e.preventDefault();const q=parseInt($('fQtd').value,10),d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
+  e.preventDefault();const q=Math.round(parseFloat(String($('fQtd').value).replace(',','.'))*100)/100,d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
   if(!(q>0))return $('fErr').textContent='Informe a quantidade de sacos.';
   if(!d)return $('fErr').textContent='Informe a data.';
-  if(tipo!=='entrada'&&q>stats[k].est)return $('fErr').textContent=`Estoque insuficiente: o lote tem ${stats[k].est} saco(s).`;
+  if(tipo!=='entrada'&&q>stats[k].est)return $('fErr').textContent=`Estoque insuficiente: o lote tem ${fmt(stats[k].est)} saco(s).`;
   const lista=[{lote:k,tipo,qtd:q,data:d,obs}];
   const dest=tipo==='saida'?$('fDest').value:'';
   if(dest){const par=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));lista[0].par=par;lista[0].destino=dest;lista[0].obs=(obs?obs+' · ':'')+'transferido para '+dest;lista.push({lote:dest,tipo:'entrada',qtd:q,data:d,par,obs:(obs?obs+' · ':'')+'transferido de '+k})}
@@ -452,7 +452,7 @@ function drawBulk(){$('bulkN').textContent=sel.size;$('bulkList').textContent=se
 $('bulkBtn').addEventListener('click',()=>{if(!bulk&&!podeEscrever){precisaAcesso();return}bulk=!bulk;$('bulkBtn').setAttribute('aria-pressed',bulk);$('bulk').classList.toggle('on',bulk);if(!bulk)sel.clear();$('bData').value=$('bData').value||hoje();drawMap();drawBulk()});
 $('bClear').addEventListener('click',()=>{sel.clear();drawMap();drawBulk()});
 $('bulk').addEventListener('submit',async e=>{
-  e.preventDefault();const q=parseInt($('bQtd').value,10),d=$('bData').value,t=$('bTipo').value,obs=$('bObs').value.trim().slice(0,200);
+  e.preventDefault();const q=Math.round(parseFloat(String($('bQtd').value).replace(',','.'))*100)/100,d=$('bData').value,t=$('bTipo').value,obs=$('bObs').value.trim().slice(0,200);
   if(!sel.size)return $('bErr').textContent='Selecione ao menos um lote no mapa.';
   if(t.startsWith('st:')){const btn=e.submitter;if(btn)btn.disabled=true;const v=t.slice(3),n=sel.size;try{for(const k of [...sel].sort()){const old=$('fData').value;$('fData').value=d;await marcar(k,v);$('fData').value=old}sel.clear();drawMap();drawBulk();$('bulkList').textContent=`${n} casa(s) marcada(s) como ${SNOME[v].toLowerCase()}.`;$('bErr').textContent=''}catch(er){if(er.message!=='sem acesso')$('bErr').textContent='Não foi possível salvar a situação: '+trad(er)}if(btn)btn.disabled=false;return}
   if(!(q>0)||!d)return $('bErr').textContent='Informe sacos e data.';
@@ -464,7 +464,7 @@ $('bulk').addEventListener('submit',async e=>{
 
 $('csv').addEventListener('click',async()=>{
   const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const linhas=[['data','quadra','lote','tipo','sacos','observacao','por'].join(';')].concat(movs.slice().sort(ordem).map(m=>[m.data,m.lote[0],m.lote,NOME[m.tipo]||m.tipo,+m.qtd||0,c(m.obs),c(quem(m.por))].join(';')));
+  const linhas=[['data','quadra','lote','tipo','sacos','observacao','por'].join(';')].concat(movs.slice().sort(ordem).map(m=>[m.data,m.lote[0],m.lote,NOME[m.tipo]||m.tipo,String(+m.qtd||0).replace('.',','),c(m.obs),c(quem(m.por))].join(';')));
   try{await navigator.clipboard.writeText(linhas.join('\n'));$('csvMsg').textContent=`${movs.length} lançamento(s) copiados. Cole no Excel.`}catch(e){$('csvMsg').textContent='O navegador bloqueou a cópia.'}
 });
 
