@@ -32,6 +32,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
 </head>
 <body>
 
@@ -538,5 +539,20 @@ if('scrollRestoration' in history)history.scrollRestoration='manual';
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}));
 }
 </script>
+<style>
+/* ===== Tema Levitti (igual às abas Produção e Conferências) ===== */
+:root{--bg:light-dark(#eef3f6,#0a1424);--card:light-dark(#ffffff,#101c30);--ink:light-dark(#11161d,#e6eef5);--mute:light-dark(#56657a,#94a5bd);--line:light-dark(#d5e0e8,#22324c);--road:light-dark(#e0e8ee,#13203a);--empty:light-dark(#fbfdfe,#1a2841);--org:light-dark(#0b2a78,#33bfb1);--acc:light-dark(#0b2a78,#33bfb1);--onacc:light-dark(#ffffff,#04211d);--blue:light-dark(#1d5fbf,#5aa0ea);--b2:light-dark(#a8dcd5,#1d6660);--b3:light-dark(#0b6c93,#1fa395);--grn:light-dark(#1f8a5a,#4fd1a5)}
+body{background:radial-gradient(1200px 400px at 85% -120px,color-mix(in srgb,#16a99d 10%,transparent),transparent),var(--bg)}
+html.embed body{background:var(--bg)}
+h1,h2,h3{font-family:Jost,"Barlow Semi Condensed",Barlow,sans-serif;font-weight:500;letter-spacing:.01em}
+button{border:1.5px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:8px;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+.pri,.pri:hover:not(:disabled),.chips button[aria-pressed=true],#bulkBtn[aria-pressed=true],.tipos button[aria-pressed=true]{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--onacc)!important}
+.kpis{gap:12px!important}.kpi{flex:1 1 140px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px 12px 20px;position:relative;overflow:hidden}.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#14a89e,#071b6f)}.kpi b{font-family:Jost,sans-serif!important;font-weight:600!important;color:var(--acc)}
+.mapbox,#bulk{border-radius:12px;box-shadow:0 1px 2px rgb(10 30 60/.04)}
+#map .lot polygon,#map .lot rect{stroke:light-dark(#8797a8,#4e617e)}
+.nums b{font-family:Jost,sans-serif!important;font-weight:600!important}
+dialog{border:1px solid var(--line)}
+</style>
 </body>
 </html>
