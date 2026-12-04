@@ -240,7 +240,6 @@ h1,.big,.kpi b,.tabs button,h2{font-family:Jost,"Barlow Semi Condensed",sans-ser
    <span class="sync" id="sync"><span class="dot"></span><span>Carregando…</span></span>
    <span class="who" id="who" hidden></span>
    <button class="btn" id="bAdm" type="button" hidden>Acessos</button>
-   <a class="btn" href="gesso/" style="color:inherit;text-decoration:none">Gesso</a>
    <button class="btn" id="bAuth" type="button">Entrar</button>
    <button class="btn" id="bImp" type="button">Importar planilha</button>
    <button class="btn pri" id="bExp" type="button">Baixar planilha</button>
@@ -615,7 +614,7 @@ const fok=c=>c==='4'||c==='7'||c==='8';
 function fcount(f,q){const c={};for(let i=0;i<LOTS.length;i++){if(q&&q!=='T'&&LOTS[i][0]!==q)continue;const k=f.s[i]||'0';c[k]=(c[k]||0)+1}return c}
 function setTab(t){ftab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
  const prod=t==='prod';['.wrap>.kpis','.wrap>.main','.wrap>.grid2'].forEach(s=>{const e=$(s);if(e)e.hidden=!prod});const at=document.querySelector('section[aria-label="Atrasos e previsão"]');if(at)at.hidden=!prod;
- $('#fvsView').hidden=prod;if(!prod)renderFvs();try{localStorage.setItem('lvTab',t)}catch(e){}}
+ $('#fvsView').hidden=t!=='fvs';if(t==='fvs')renderFvs();window.gessoTab&&gessoTab(t==='gesso');try{localStorage.setItem('lvTab',t)}catch(e){}}
 function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').innerHTML='<p class="empty" style="padding:10px">Carregando conferências…</p>';return}
  const f=FV.fvs[fcur];
  $('#fvList').innerHTML=FV.fvs.map((x,i)=>{const c=fcount(x,'T'),ok=(c['4']||0)+(c['7']||0)+(c['8']||0),sem=c['0']||0,rec=c['5']||0,ri=c['2']||0;const bad=rec+ri;
@@ -623,8 +622,7 @@ function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').in
  $('#fvN').textContent=FV.fvs.length+' FVS';
  $('#fvName').textContent=f.n;const rp=f.resp||{};const rs=[...new Set(Object.values(rp).filter(Boolean))];
  $('#fvMeta').textContent=[f.fvs?'Ficha '+f.fvs:'Sem ficha aberta no Construpoint',f.cp&&f.cp.toUpperCase()!==f.n.toUpperCase()?'Modelo: '+f.cp:'',rs.length?'Responsável: '+(rs.length===1?rs[0]:'ABCD'.split('').filter(q=>rp[q]).map(q=>q+': '+rp[q]).join(' · ')):''].filter(Boolean).join(' · ');
- const c=fcount(f,fquad),tot=Object.values(c).reduce((a,b)=>a+b,0),ok=(c['4']||0)+(c['7']||0)+(c['8']||0);
- $('#fvBig').innerHTML=`${ok}<small> / ${tot} aceitas</small>`;
+if(t0==='fvs'||t0==='gesso')setTab(t0); $('#fvBig').innerHTML=`${ok}<small> / ${tot} aceitas</small>`;
  $('#fvLeg').innerHTML=FORD.filter(k=>c[k]).map(k=>`<span><i class="sw" style="background:${FST[k][1]};border-color:${FST[k][1]}"></i>${FST[k][0]} <b>${c[k]}</b></span>`).join('');
  $('#fvSrc').textContent=`Fonte: ${FV.fonte}. Atualizado em ${brF(FV.lev.slice(0,10))} ${FV.lev.slice(11,16)}. Quando uma casa tem mais de uma ficha (cômodos ou quadra), vale a situação menos avançada.`;
  renderFvsMap()}
@@ -643,8 +641,9 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  const all=FV.fvs.map(x=>{const kk=x.s[i]||'0';return `<tr><td>${esc(x.n)}</td><td><i class="sw" style="background:${FST[kk][1]};border-color:${FST[kk][1]};vertical-align:-2px"></i> ${FST[kk][0]}</td></tr>`}).join('');
  modal(`Quadra ${l[0]} · Lote ${l.slice(1)}`,`<p><b>${esc(f.n)}</b>: ${st[0]}${det?` (${esc(det)})`:''}.${f.resp&&f.resp[l[0]]?` Responsável: ${esc(f.resp[l[0]])}.`:''}</p><div style="max-height:46vh;overflow:auto"><table><thead><tr><th>FVS</th><th>Situação nesta casa</th></tr></thead><tbody>${all}</tbody></table></div>`,[['Fechar',null]])}
 (function(){const tabs=document.createElement('div');tabs.id='tabs';tabs.className='tabs';tabs.setAttribute('role','tablist');
- tabs.innerHTML='<button type="button" role="tab" data-t="prod" aria-selected="true">Produção</button><button type="button" role="tab" data-t="fvs" aria-selected="false">Conferências (FVS)</button>';
+ tabs.innerHTML='<button type="button" role="tab" data-t="prod" aria-selected="true">Produção</button><button type="button" role="tab" data-t="fvs" aria-selected="false">Conferências (FVS)</button><button type="button" role="tab" data-t="gesso" aria-selected="false">Gesso</button>';
  $('.stamp').after(tabs);
+ const gv=document.createElement('div');gv.id='gessoView';gv.hidden=true;$('#tabs').after(gv);window.gessoTab=on=>{gv.hidden=!on;if(on&&!gv.firstChild)gv.innerHTML='<iframe src="gesso/?embed=1" title="Controle de gesso" style="display:block;width:100%;height:calc(100dvh - 120px);min-height:620px;border:0;margin-top:12px"></iframe>'};
  const v=document.createElement('div');v.id='fvsView';v.hidden=true;
  v.innerHTML=`<div class="main"><aside class="card" id="fvAside" aria-label="FVS"><div class="ahead"><h2>FVS <span class="hint" id="fvN"></span><button class="btn only-m" id="fvClose" type="button">Fechar</button></h2><p class="hint" style="margin:0">Situação das fichas no Construpoint, casa a casa.</p></div><div class="list" id="fvList"></div></aside>
  <section class="card board idle" id="fvBoard" aria-label="Mapa de conferências"><div class="idle-msg"><div class="idle-ic"></div><h2>Escolha uma FVS</h2><p>Selecione uma FVS na lista para ver no mapa a situação das fichas casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('fvAside').classList.add('on')">Escolher FVS</button></div><div class="bhead"><div><button class="btn only-m" id="fvOpen" type="button" style="margin-bottom:10px">Trocar FVS</button><h2 id="fvName">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
@@ -660,7 +659,8 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  $('#fvOpen').onclick=()=>$('#fvAside').classList.add('on');$('#fvClose').onclick=()=>$('#fvAside').classList.remove('on');
  addEventListener('resize',()=>{if(ftab==='fvs'){clearTimeout(window.__fz);window.__fz=setTimeout(renderFvsMap,150)}});
  fetch('fvs.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.fvs){FV=j;const i=j.fvs.findIndex(x=>/calhas/i.test(x.n));fcur=i>=0?i:0;if(ftab==='fvs')renderFvs()}}).catch(()=>{});
- let t0='prod';try{t0=localStorage.getItem('lvTab')||'prod'}catch(e){}if(t0==='fvs')setTab('fvs');
+ let t0='prod';try{t0=localStorage.getItem('lvTab')||'prod'}catch(e){}$('.stamp').after(tabs);
+ const gv=document.createElement('div');gv.id='gessoView';gv.hidden=true;$('#tabs').after(gv);window.gessoTab=on=>{gv.hidden=!on;if(on&&!gv.firstChild)gv.innerHTML='<iframe src="gesso/?embed=1" title="Controle de gesso" style="display:block;width:100%;height:calc(100dvh - 120px);min-height:620px;border:0;margin-top:12px"></iframe>'};
 })();
 
 /* ---------- util ---------- */
