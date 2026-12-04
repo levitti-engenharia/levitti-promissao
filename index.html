@@ -561,10 +561,10 @@ function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;const l=op
 /* ---------- gravação ---------- */
 const queues={};
 function toRows(id,body){const rows=[];for(const k of['c','r'])for(const l in(body[k]||{})){const e=body[k][l];rows.push({atv:String(id),lote:l,tipo:k,v:String(e.v??''),o:e.o??null,src:e.src??null,t:e.t,u:uid})}return rows}
-function persist(id,body){queues[id]=(queues[id]||Promise.resolve()).then(async()=>{const rows=toRows(id,body);if(!rows.length)return;
+function persist(id,body){queues[id]=(queues[id]||Promise.resolve()).then(async()=>{const rows=toRows(id,body);if(!rows.length)return;if(!sb||!navigator.onLine){addPend(rows);toast('Sem internet: lançamento guardado no aparelho. Ele será enviado quando a conexão voltar.');return}
  let r=await sb.from('lancamentos').upsert(rows,{onConflict:'atv,lote,tipo'});
  if(r.error&&/fetch|network/i.test(r.error.message||'')){await new Promise(x=>setTimeout(x,900));r=await sb.from('lancamentos').upsert(rows,{onConflict:'atv,lote,tipo'})}
- if(r.error)throw r.error}).catch(e=>{toast('Não foi possível salvar: '+(/row-level|permission/i.test(e&&e.message||'')?'seu acesso para lançar não está aprovado':(e&&e.message||'erro'))+'. Tente de novo.');reload()});return queues[id]}
+ if(r.error&&/fetch|network/i.test(r.error.message||'')){addPend(rows);toast('Sem internet: lançamento guardado no aparelho. Ele será enviado quando a conexão voltar.');return}if(r.error)throw r.error}).catch(e=>{toast('Não foi possível salvar: '+(/row-level|permission/i.test(e&&e.message||'')?'seu acesso para lançar não está aprovado':(e&&e.message||'erro'))+'. Tente de novo.');reload()});return queues[id]}
 function applyLocal(id,body){const o=ov[id]=ov[id]?{c:{...(ov[id].c||{})},r:{...(ov[id].r||{})}}:{c:{},r:{}};Object.assign(o.c,body.c||{});Object.assign(o.r,body.r||{});rebuild();renderAll()}
 const LINK={'49':['50'],'50':['49']};/* Revestimento Cerâmico (Azulejo) <-> Piso Cerâmico, Soleira e Rodapé */
 const linkTxt=id=>(LINK[id]||[]).filter(x=>AI[x]).map(x=>' + '+AI[x].name).join('');
@@ -726,11 +726,19 @@ setRange('7');renderAll();
 
 /* ---------- Supabase: login, acessos e lançamentos ---------- */
 const isCfg=()=>/^https:\/\//.test(SUPABASE_URL)&&!/COLE_AQUI/.test(SUPABASE_ANON_KEY);
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const fdt=at=>new Date(at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function pend(){return LS.get('lv_pend')||[]}
+function addPend(rows){const p=pend();for(const r of rows){const i=p.findIndex(x=>x.atv===r.atv&&x.lote===r.lote&&x.tipo===r.tipo);if(i>=0)p[i]=r;else p.push(r)}LS.set('lv_pend',p);setSyncState()}
+let flushing=null;function flushPend(){if(!sb)return Promise.resolve(false);if(flushing)return flushing;flushing=(async()=>{const p=pend();if(!p.length)return true;const r=await sb.from('lancamentos').upsert(p,{onConflict:'atv,lote,tipo'});if(r.error)return false;LS.set('lv_pend',pend().filter(x=>!p.some(y=>y.atv===x.atv&&y.lote===x.lote&&y.tipo===x.tipo&&y.t===x.t)));toast(p.length===1?'1 lançamento feito sem internet foi enviado.':p.length+' lançamentos feitos sem internet foram enviados.');return true})().finally(()=>{flushing=null});return flushing}
+function useCache(){const c=LS.get('lv_rows');if(!c||!c.rows)return 0;const n={};for(const r of c.rows)putRow(n,r);for(const r of pend())putRow(n,r);ov=n;rebuild();renderAll();return c.at}
+function offMsg(){const c=LS.get('lv_rows'),n=pend().length;setSync('warn','Sem internet'+(c?' · dados salvos de '+fdt(c.at):'')+(n?' · '+n+' lançamento(s) aguardando envio':''))}
+addEventListener('online',()=>{if(sb)flushPend().then(()=>loadAll()).then(()=>setSyncState()).catch(()=>{})});addEventListener('offline',()=>offMsg());
 function putRow(n,r){const o=n[r.atv]||(n[r.atv]={c:{},r:{}});const e={v:r.v??'',t:Number(r.t),u:r.u||''};if(r.o!=null)e.o=r.o;if(r.src)e.src=r.src;(o[r.tipo]||(o[r.tipo]={}))[r.lote]=e}
 async function loadAll(){const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('lancamentos').select('atv,lote,tipo,v,o,src,t,u').range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
- const n={};for(const r of all)putRow(n,r);ov=n;rebuild();renderAll()}
-function reload(){if(sb)loadAll().catch(()=>{})}
-function setSyncState(){setSync('ok',canWrite?'Sincronizado com a equipe':'Sincronizado · somente leitura')}
+ LS.set('lv_rows',{at:Date.now(),rows:all});const n={};for(const r of all)putRow(n,r);for(const r of pend())putRow(n,r);ov=n;rebuild();renderAll()}
+function reload(){if(sb)flushPend().then(()=>loadAll()).then(()=>setSyncState()).catch(()=>{if(!navigator.onLine)offMsg()})}
+function setSyncState(){if(!navigator.onLine)return offMsg();{const n=pend().length;if(n)return setSync('warn',n+' lançamento(s) aguardando envio')}setSync('ok',canWrite?'Sincronizado com a equipe':'Sincronizado · somente leitura')}
 const trad=e=>{const m=(e&&e.message)||String(e||'');
  if(/invalid login/i.test(m))return 'E-mail ou senha incorretos.';
  if(/already registered|already been registered/i.test(m))return 'Este e-mail já tem conta. Use “Entrar”.';
@@ -741,7 +749,7 @@ const trad=e=>{const m=(e&&e.message)||String(e||'');
  return m||'Erro inesperado.'};
 async function refreshUser(){
  try{const {data:{session}}=await sb.auth.getSession();uid=session?session.user.id:null;perfil=null;
-  if(uid){const {data}=await sb.from('perfis').select('*').eq('id',uid).maybeSingle();perfil=data||null;if(perfil&&perfil.nome)names[uid]=perfil.nome}
+  if(uid){const {data,error}=await sb.from('perfis').select('*').eq('id',uid).maybeSingle();if(error){const c=LS.get('lv_me');perfil=c&&c.uid===uid?c.perfil:null}else{perfil=data||null;LS.set('lv_me',{uid,perfil})}if(perfil&&perfil.nome)names[uid]=perfil.nome}
  }catch(e){}
  canWrite=!!(perfil&&perfil.status==='aprovado');renderAuth();renderAll();if(sb&&!$('#sync .dot.warn'))setSyncState()}
 function renderAuth(){
@@ -811,13 +819,14 @@ $('#bAuth').onclick=async()=>{if(!sb){toast('O banco de dados ainda não está c
 
 (async()=>{
  if(!isCfg()){setSync('err','Banco não configurado');$('#banner').hidden=false;$('#banner').textContent='Configuração pendente: preencha SUPABASE_URL e SUPABASE_ANON_KEY no início do código. Por enquanto você vê só os dados da planilha.';return}
+ {const cAt=useCache();if(cAt&&!navigator.onLine){offMsg();toast('Sem internet · mostrando os dados salvos no aparelho ('+fdt(cAt)+').')}}
  const tm=setTimeout(()=>setSync('warn','Sem conexão com os lançamentos · mostrando dados da planilha'),10000);
  try{const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');sb=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});db=sb}
- catch(e){clearTimeout(tm);setSync('err','Sem conexão');$('#banner').hidden=false;$('#banner').textContent='Não consegui conectar ao banco de dados. Verifique a internet e recarregue a página. Por enquanto você vê os dados da planilha.';return}
+ catch(e){clearTimeout(tm);if(LS.get('lv_rows')){offMsg();return}setSync('err','Sem conexão');$('#banner').hidden=false;$('#banner').textContent='Não consegui conectar ao banco de dados. Verifique a internet e recarregue a página. Por enquanto você vê os dados da planilha.';return}
  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'||ev==='USER_UPDATED')setTimeout(refreshUser,0)});
  await refreshUser();
- try{await loadAll();clearTimeout(tm);setSyncState()}
- catch(e){clearTimeout(tm);setSync('err','Lançamentos indisponíveis');toast('Não consegui carregar os lançamentos da equipe.')}
+ try{await flushPend();await loadAll();clearTimeout(tm);setSyncState()}
+ catch(e){clearTimeout(tm);if(LS.get('lv_rows'))offMsg();else{setSync('err','Lançamentos indisponíveis');toast('Não consegui carregar os lançamentos da equipe.')}}
  let rt=0;const sched=()=>{clearTimeout(rt);rt=setTimeout(()=>{rebuild();renderAll()},150)};
  sb.channel('lancamentos').on('postgres_changes',{event:'*',schema:'public',table:'lancamentos'},p=>{const r=p.new;if(!r||!r.atv)return;const ex=ov[r.atv]&&ov[r.atv][r.tipo]&&ov[r.atv][r.tipo][r.lote];if(ex&&ex.t>Number(r.t))return;putRow(ov,r);sched()})
   .subscribe(s=>{if(s==='SUBSCRIBED')setSyncState();else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')setSync('warn','Atualização automática pausada · recarregue a página')});
