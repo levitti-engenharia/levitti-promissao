@@ -113,8 +113,8 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
     <h3 style="font-size:22px">Lançar em <span id="bulkN">0</span> lotes selecionados</h3>
     <p style="margin:4px 0 12px;color:var(--mute)" id="bulkList">Toque nos lotes do mapa para selecionar.</p>
     <div class="grid">
-      <label>Tipo<select id="bTipo"><option value="entrada">Entrada (entrega)</option><option value="consumo">Consumo</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
-      <label>Sacos por lote<input id="bQtd" type="number" min="0.01" step="any" value="28" inputmode="decimal"></label>
+      <label>Tipo<select id="bTipo"><option value="entrada">Entrada (entrega)</option><option value="estoque">Estoque contado (calcula o consumo)</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
+      <label><span id="bQtdL">Sacos por lote</span><input id="bQtd" type="number" min="0.01" step="any" value="28" inputmode="decimal"></label>
       <label>Data<input id="bData" type="date"></label>
       <label>Observação<input id="bObs" placeholder="Ex.: NF 1234, caminhão 2"></label>
       <button class="pri" type="submit">Lançar</button>
@@ -161,15 +161,15 @@ dialog::backdrop{background:#0008}
       <div class="tipos" id="sts" style="margin:8px 0 4px"><button type="button" data-s="nao" aria-pressed="false">Não iniciada</button><button type="button" data-s="andamento" aria-pressed="false">Em andamento</button><button type="button" data-s="concluida" aria-pressed="false">Concluída</button></div>
       <p id="stInfo" style="font-size:14px;color:var(--mute);margin:4px 0 0"></p></div>
     <form id="fm" autocomplete="off">
-      <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrada</button><button type="button" data-t="consumo" aria-pressed="false">Consumo</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
+      <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrada</button><button type="button" data-t="estoque" aria-pressed="false">Estoque</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
       <div class="grid">
-        <label>Sacos<input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
+        <label><span id="fQtdL">Sacos</span><input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
         <label>Data<input id="fData" type="date" required></label>
         <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução, perda…)</option></select></label>
         <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
         <button class="pri" type="submit" id="fBtn">Lançar entrada</button>
       </div>
-      <p class="err" id="fErr"></p>
+      <p id="fCalc" style="margin:8px 0 0;font-size:14px;color:var(--mute)" hidden></p><p class="err" id="fErr"></p>
     </form>
     <h3 style="font-size:22px;margin:8px 0 6px">Histórico do lote</h3>
     <table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="n">Sacos</th><th class="n">Saldo</th><th>Obs.</th><th>Por</th><th></th></tr></thead><tbody id="hist"></tbody></table>
@@ -235,6 +235,11 @@ const segunda=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDa
 const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4):'';
 const fmt=n=>n.toLocaleString('pt-BR');
 const NOME={entrada:'Entrada',consumo:'Consumo',saida:'Saída'};
+// Consumo pelo estoque contado: consumo = saldo do lote até a data (estoque anterior + entradas − saídas) − sacos contados no lote
+const r2=v=>Math.round(v*100)/100;
+const saldoAte=(k,d)=>r2(movs.filter(m=>m.lote===k&&m.data<=d).reduce((a,m)=>a+(m.tipo==='entrada'?1:-1)*(+m.qtd||0),0));
+const numQ=v=>r2(parseFloat(String(v).replace(',','.')));
+function consumoContagem(k,cont,d,obs){const s=saldoAte(k,d),c=r2(s-cont);if(c<0)return{erro:`a contagem (${fmt(cont)}) é maior que o saldo do lote em ${br(d)} (${fmt(s)}). Lance antes a entrada que falta.`};return{s,c,mov:c>0?{lote:k,tipo:'consumo',qtd:c,data:d,obs:('Contagem: '+fmt(cont)+' saco(s) no lote'+(obs?' · '+obs:'')).slice(0,300)}:null}}
 
 let sts={},modo='est',movs=[],stats={},filtro='',bulk=false,sel=new Set(),aberto=null,tipo='entrada',podeEscrever=false,nomes={};
 
@@ -405,17 +410,19 @@ function abrir(k){
   if(!stats[k])return;aberto=k;
   $('fErr').textContent='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
   $('fDest').innerHTML='<option value="">Não transferir (devolução, perda…)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
-  setTipo(stats[k].est>0?'consumo':'entrada');drawLote();
+  setTipo(stats[k].est>0?'estoque':'entrada');drawLote();
   if(!$('dlg').open)$('dlg').showModal();
 }
-function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent='Lançar '+NOME[t].toLowerCase();if(t==='entrada'&&!$('fQtd').value&&aberto){const f=CAP-stats[aberto].ent;if(f>0)$('fQtd').placeholder=f+' faltando'}else $('fQtd').placeholder=''}
+function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent=t==='estoque'?'Lançar contagem':'Lançar '+NOME[t].toLowerCase();$('fQtdL').textContent=t==='estoque'?'Sacos no lote (contagem)':'Sacos';$('fQtd').min=t==='estoque'?'0':'0.01';prevCalc();if(t==='entrada'&&!$('fQtd').value&&aberto){const f=CAP-stats[aberto].ent;if(f>0)$('fQtd').placeholder=f+' faltando'}else $('fQtd').placeholder=''}
 $('tipos').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)});
 $('dClose').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('close',()=>{aberto=null});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
+function prevCalc(){const p=$('fCalc');if(tipo!=='estoque'||!aberto){p.hidden=true;return}p.hidden=false;const d=$('fData').value||hoje(),v=$('fQtd').value;const s=saldoAte(aberto,d);if(v===''){p.textContent=`Saldo do lote em ${br(d)}: ${fmt(s)} saco(s). Conte os sacos que sobraram e o sistema calcula o consumo.`;return}const r=consumoContagem(aberto,numQ(v),d,'');p.textContent=r.erro?'Atenção: '+r.erro:`Consumo calculado: ${fmt(s)} (saldo) − ${fmt(numQ(v))} (contados) = ${fmt(r.c)} saco(s).`}
+$('fQtd').addEventListener('input',prevCalc);$('fData').addEventListener('input',prevCalc);
 $('fm').addEventListener('submit',async e=>{
-  e.preventDefault();const q=Math.round(parseFloat(String($('fQtd').value).replace(',','.'))*100)/100,d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
+  e.preventDefault();if(tipo==='estoque'){const v=$('fQtd').value,d=$('fData').value,k=aberto;if(v===''||!(numQ(v)>=0))return $('fErr').textContent='Informe quantos sacos há no lote.';if(!d)return $('fErr').textContent='Informe a data.';const r=consumoContagem(k,numQ(v),d,$('fObs').value.trim().slice(0,200));if(r.erro)return $('fErr').textContent='Não lançado: '+r.erro;if(!r.mov)return $('fErr').textContent='Nenhum consumo: a contagem bate com o saldo do lote.';$('fBtn').disabled=true;$('fErr').textContent='';try{await lancar([r.mov]);$('fQtd').value='';$('fObs').value='';prevCalc()}catch(er){$('fErr').textContent=er.message}$('fBtn').disabled=false;return}const q=Math.round(parseFloat(String($('fQtd').value).replace(',','.'))*100)/100,d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
   if(!(q>0))return $('fErr').textContent='Informe a quantidade de sacos.';
   if(!d)return $('fErr').textContent='Informe a data.';
   if(tipo!=='entrada'&&q>stats[k].est)return $('fErr').textContent=`Estoque insuficiente: o lote tem ${fmt(stats[k].est)} saco(s).`;
@@ -434,7 +441,7 @@ async function marcar(k,s){
 }
 $('sts').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!aberto)return;try{await marcar(aberto,b.dataset.s)}catch(er){if(er.message!=='sem acesso')$('fErr').textContent='Não foi possível salvar a situação: '+trad(er)}});
 $('modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.m;$('modo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('legEst').hidden=modo!=='est';$('legObra').hidden=modo!=='obra';drawMap()});
-$('bTipo').addEventListener('change',()=>{const st=$('bTipo').value.startsWith('st:');$('bQtd').closest('label').hidden=st;$('bObs').closest('label').hidden=st});
+$('bTipo').addEventListener('change',()=>{const st=$('bTipo').value.startsWith('st:');$('bQtdL').textContent=$('bTipo').value==='estoque'?'Sacos contados em cada lote':'Sacos por lote';$('bQtd').closest('label').hidden=st;$('bObs').closest('label').hidden=st});
 let pendente=null;
 $('hist').addEventListener('click',async e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
@@ -460,6 +467,7 @@ $('bulk').addEventListener('submit',async e=>{
   e.preventDefault();const q=Math.round(parseFloat(String($('bQtd').value).replace(',','.'))*100)/100,d=$('bData').value,t=$('bTipo').value,obs=$('bObs').value.trim().slice(0,200);
   if(!sel.size)return $('bErr').textContent='Selecione ao menos um lote no mapa.';
   if(t.startsWith('st:')){const btn=e.submitter;if(btn)btn.disabled=true;const v=t.slice(3),n=sel.size;try{for(const k of [...sel].sort()){const old=$('fData').value;$('fData').value=d;await marcar(k,v);$('fData').value=old}sel.clear();drawMap();drawBulk();$('bulkList').textContent=`${n} casa(s) marcada(s) como ${SNOME[v].toLowerCase()}.`;$('bErr').textContent=''}catch(er){if(er.message!=='sem acesso')$('bErr').textContent='Não foi possível salvar a situação: '+trad(er)}if(btn)btn.disabled=false;return}
+  if(t==='estoque'){const v=$('bQtd').value;if(v===''||!(numQ(v)>=0)||!d)return $('bErr').textContent='Informe os sacos contados e a data.';const rs=[...sel].sort().map(k=>[k,consumoContagem(k,numQ(v),d,obs)]),bad=rs.filter(x=>x[1].erro).map(x=>x[0]);if(bad.length)return $('bErr').textContent='Contagem maior que o saldo em: '+bad.join(', ')+'. Lance antes a entrada que falta nesses lotes.';const lista=rs.filter(x=>x[1].mov).map(x=>x[1].mov);if(!lista.length)return $('bErr').textContent='Nenhum consumo: as contagens batem com o saldo dos lotes.';const btn=e.submitter;if(btn)btn.disabled=true;$('bErr').textContent='';try{await lancar(lista);const n=sel.size,tot=r2(lista.reduce((a,m)=>a+m.qtd,0));sel.clear();drawMap();drawBulk();$('bulkList').textContent=`Contagem lançada em ${n} lote(s): consumo calculado de ${fmt(tot)} saco(s).`}catch(er){$('bErr').textContent=er.message}if(btn)btn.disabled=false;return}
   if(!(q>0)||!d)return $('bErr').textContent='Informe sacos e data.';
   if(t==='consumo'){const falta=[...sel].filter(k=>stats[k].est<q);if(falta.length)return $('bErr').textContent='Estoque insuficiente em: '+falta.sort().join(', ')}
   const btn=e.submitter;if(btn)btn.disabled=true;$('bErr').textContent='';
