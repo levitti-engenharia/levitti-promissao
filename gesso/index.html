@@ -363,16 +363,20 @@ function trad(e){const m=(e&&e.message)||String(e||'');
 const linhaMov=r=>({id:r.id,lote:r.lote,tipo:r.tipo,qtd:r.qtd,data:r.data,obs:r.obs||'',destino:r.destino||'',par:r.par||null,criado:r.t,por:r.u});
 async function lerTudo(tab,cols){let out=[],de=0;for(;;){const {data,error}=await sb.from(tab).select(cols).order(tab==='gesso_movs'?'t':'lote').range(de,de+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;de+=1000}return out}
 let recarregando=null,deNovo=false;
+function usarCache(){try{const c=JSON.parse(localStorage.getItem('gs_cache')||'null');if(!c)return 0;movs=c.m.map(linhaMov).filter(x=>KEYS.includes(x.lote));const o={};c.st.forEach(r=>{if(KEYS.includes(r.lote)&&SNOME[r.s])o[r.lote]={s:r.s,data:r.data,por:r.u,em:r.t}});sts=o;render();return c.at}catch(e){return 0}}
+const fdtG=at=>new Date(at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function notaOff(at){nota('Sem internet · mostrando os dados salvos no aparelho'+(at?' ('+fdtG(at)+')':'')+'. Para lançar no Gesso, aguarde a conexão voltar.')}
+addEventListener('online',()=>{if(sb)recarregar()});
 async function recarregar(){
   if(recarregando){deNovo=true;return recarregando}
   recarregando=(async()=>{
     try{
-      const [m,st]=await Promise.all([lerTudo('gesso_movs','id,lote,tipo,qtd,data,obs,destino,par,t,u'),lerTudo('gesso_status','lote,s,data,t,u')]);
+      const [m,st]=await Promise.all([lerTudo('gesso_movs','id,lote,tipo,qtd,data,obs,destino,par,t,u'),lerTudo('gesso_status','lote,s,data,t,u')]);try{localStorage.setItem('gs_cache',JSON.stringify({at:Date.now(),m,st}))}catch(_){}
       movs=m.map(linhaMov).filter(x=>KEYS.includes(x.lote));
       const o={};st.forEach(r=>{if(KEYS.includes(r.lote)&&SNOME[r.s])o[r.lote]={s:r.s,data:r.data,por:r.u,em:r.t}});sts=o;
       render();estadoSync();
       resolverNomes([...new Set(movs.slice(-60).map(x=>x.por).concat(Object.values(sts).map(x=>x.por)).filter(Boolean))]);
-    }catch(e){nota('Não consegui carregar os lançamentos: '+trad(e)+' A página tenta de novo sozinha.');setTimeout(recarregar,8000)}
+    }catch(e){if(!navigator.onLine||/fetch|network/i.test((e&&e.message)||'')){let at=0;try{at=(JSON.parse(localStorage.getItem('gs_cache')||'null')||{}).at||0}catch(_){}if(!movs.length)usarCache();notaOff(at)}else nota('Não consegui carregar os lançamentos: '+trad(e)+' A página tenta de novo sozinha.');setTimeout(recarregar,8000)}
   })();
   await recarregando;recarregando=null;if(deNovo){deNovo=false;recarregar()}
 }
@@ -523,12 +527,12 @@ $('lgForm').addEventListener('submit',async e=>{
 });
 
 // ---- início ----
-render();
+render();const gsAt=usarCache();
 (async()=>{
-  podeEscrever=false;nota('Conectando ao banco de dados…');
+  podeEscrever=false;if(gsAt&&!navigator.onLine)notaOff(gsAt);else nota('Conectando ao banco de dados…');
   const tm=setTimeout(()=>nota('O banco de dados está demorando para responder. Verifique a internet.'),10000);
   try{const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');sb=m.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}
-  catch(e){clearTimeout(tm);nota('Não consegui conectar ao banco de dados. Verifique a internet e recarregue a página.');return}
+  catch(e){clearTimeout(tm);if(gsAt){notaOff(gsAt);return}nota('Não consegui conectar ao banco de dados. Verifique a internet e recarregue a página.');return}
   await atualizarUsuario();
   sb.auth.onAuthStateChange(()=>{setTimeout(atualizarUsuario,0)});addEventListener('storage',e=>{if(e.key&&e.key.indexOf('auth-token')>=0)atualizarUsuario()});
   await recarregar();clearTimeout(tm);
