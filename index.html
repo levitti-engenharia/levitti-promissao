@@ -622,7 +622,8 @@ function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').in
  $('#fvN').textContent=FV.fvs.length+' FVS';
  $('#fvName').textContent=f.n;const rp=f.resp||{};const rs=[...new Set(Object.values(rp).filter(Boolean))];
  $('#fvMeta').textContent=[f.fvs?'Ficha '+f.fvs:'Sem ficha aberta no Construpoint',f.cp&&f.cp.toUpperCase()!==f.n.toUpperCase()?'Modelo: '+f.cp:'',rs.length?'Responsável: '+(rs.length===1?rs[0]:'ABCD'.split('').filter(q=>rp[q]).map(q=>q+': '+rp[q]).join(' · ')):''].filter(Boolean).join(' · ');
-if(t0==='fvs'||t0==='gesso')setTab(t0); $('#fvBig').innerHTML=`${ok}<small> / ${tot} aceitas</small>`;
+ const c=fcount(f,fquad),tot=Object.values(c).reduce((a,b)=>a+b,0),ok=(c['4']||0)+(c['7']||0)+(c['8']||0);
+ $('#fvBig').innerHTML=`${ok}<small> / ${tot} aceitas</small>`;
  $('#fvLeg').innerHTML=FORD.filter(k=>c[k]).map(k=>`<span><i class="sw" style="background:${FST[k][1]};border-color:${FST[k][1]}"></i>${FST[k][0]} <b>${c[k]}</b></span>`).join('');
  $('#fvSrc').textContent=`Fonte: ${FV.fonte}. Atualizado em ${brF(FV.lev.slice(0,10))} ${FV.lev.slice(11,16)}. Quando uma casa tem mais de uma ficha (cômodos ou quadra), vale a situação menos avançada.`;
  renderFvsMap()}
@@ -659,8 +660,7 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  $('#fvOpen').onclick=()=>$('#fvAside').classList.add('on');$('#fvClose').onclick=()=>$('#fvAside').classList.remove('on');
  addEventListener('resize',()=>{if(ftab==='fvs'){clearTimeout(window.__fz);window.__fz=setTimeout(renderFvsMap,150)}});
  fetch('fvs.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.fvs){FV=j;const i=j.fvs.findIndex(x=>/calhas/i.test(x.n));fcur=i>=0?i:0;if(ftab==='fvs')renderFvs()}}).catch(()=>{});
- let t0='prod';try{t0=localStorage.getItem('lvTab')||'prod'}catch(e){}$('.stamp').after(tabs);
- const gv=document.createElement('div');gv.id='gessoView';gv.hidden=true;$('#tabs').after(gv);window.gessoTab=on=>{gv.hidden=!on;if(on&&!gv.firstChild)gv.innerHTML='<iframe src="gesso/?embed=1" title="Controle de gesso" style="display:block;width:100%;height:calc(100dvh - 120px);min-height:620px;border:0;margin-top:12px"></iframe>'};
+ let t0='prod';try{t0=localStorage.getItem('lvTab')||'prod'}catch(e){}if(t0==='fvs'||t0==='gesso')setTab(t0);
 })();
 
 /* ---------- util ---------- */
