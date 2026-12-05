@@ -16,7 +16,7 @@ $$;
 create table if not exists public.gesso_movs (
   id        uuid primary key default gen_random_uuid(),
   lote      text not null check (public.gesso_lote_valido(lote)),
-  tipo      text not null check (tipo in ('entrada','consumo','saida')),
+  tipo      text not null check (tipo in ('entrada','consumo','saida','perda')),  -- perda: saco empedrado, rasgado ou molhado
   qtd       numeric(8,2) not null check (qtd > 0 and qtd <= 5000),  -- aceita número quebrado (ex.: 2,5 sacos)
   data      date not null,
   obs       text check (obs is null or char_length(obs) <= 300),
@@ -28,6 +28,9 @@ create table if not exists public.gesso_movs (
 );
 -- 04/12/2026: quantidade passou a aceitar casas decimais
 alter table public.gesso_movs alter column qtd type numeric(8,2);
+-- 05/12/2026: novo tipo 'perda' (sacos inutilizados)
+alter table public.gesso_movs drop constraint if exists gesso_movs_tipo_check;
+alter table public.gesso_movs add constraint gesso_movs_tipo_check check (tipo in ('entrada','consumo','saida','perda'));
 create index if not exists gesso_movs_lote on public.gesso_movs (lote);
 create index if not exists gesso_movs_par  on public.gesso_movs (par);
 
