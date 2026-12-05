@@ -61,7 +61,8 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
       <div class="kpi"><b id="kEst">0</b><span>sacos em estoque</span></div>
       <div class="kpi"><b id="kEnt">0</b><span>entregues de 3.584</span></div>
       <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
-      <div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
+      <div class="kpi"><b id="kPer">0</b><span>sacos perdidos</span></div>
+<div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
       <div class="kpi"><b id="kSem">0</b><span>consumidos na semana</span></div>
       <div class="kpi"><b id="kAnd">0</b><span>casas em andamento</span></div>
       <div class="kpi"><b id="kOk">0</b><span>casas concluídas</span></div>
@@ -143,7 +144,7 @@ dialog::backdrop{background:#0008}
 #sts button[data-s=concluida][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 #sts button[data-s=nao][aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .del{min-height:36px;padding:0 10px;font-size:13px;color:var(--red)}
-.tg{font-weight:600}.tg.entrada{color:var(--grn)}.tg.consumo{color:var(--blue)}.tg.saida{color:var(--org)}
+.tg{font-weight:600}.tg.entrada{color:var(--grn)}.tg.consumo{color:var(--blue)}.tg.saida{color:var(--org)}.tg.perda{color:var(--red)}
 @media(max-width:600px){dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <dialog id="dlg" aria-labelledby="dTit">
@@ -159,13 +160,13 @@ dialog::backdrop{background:#0008}
     <p style="font-size:13px;color:var(--mute);margin:6px 0 0" id="mTxt"></p>
     <div class="sitbox"><h3 style="font-size:20px">Situação da casa</h3>
       <div class="tipos" id="sts" style="margin:8px 0 4px"><button type="button" data-s="nao" aria-pressed="false">Não iniciada</button><button type="button" data-s="andamento" aria-pressed="false">Em andamento</button><button type="button" data-s="concluida" aria-pressed="false">Concluída</button></div>
-      <p id="stInfo" style="font-size:14px;color:var(--mute);margin:4px 0 0"></p></div>
+      <p id="stInfo" style="font-size:14px;color:var(--mute);margin:4px 0 0"></p><div id="perBox" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><h3 style="font-size:20px">Perda de sacos</h3><p style="font-size:14px;color:var(--mute);margin:2px 0 8px">Sacos que empedraram, rasgaram ou molharam e não podem mais ser usados. Saem do estoque do lote e não contam como consumo.</p><div class="grid"><label>Sacos perdidos<input id="pQtd" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Motivo<select id="pMot"><option>Empedrou</option><option>Saco rasgado</option><option>Molhou</option><option>Outro</option></select></label><button type="button" id="pBtn">Lançar perda</button></div><p id="pInfo" style="font-size:14px;color:var(--mute);margin:6px 0 0"></p><p class="err" id="pErr"></p></div></div>
     <form id="fm" autocomplete="off">
       <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrada</button><button type="button" data-t="estoque" aria-pressed="false">Estoque</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
       <div class="grid">
         <label><span id="fQtdL">Sacos</span><input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
         <label>Data<input id="fData" type="date" required></label>
-        <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução, perda…)</option></select></label>
+        <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução)</option></select></label>
         <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
         <button class="pri" type="submit" id="fBtn">Lançar entrada</button>
       </div>
@@ -234,7 +235,7 @@ const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1
 const segunda=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(2,4):'';
 const fmt=n=>n.toLocaleString('pt-BR');
-const NOME={entrada:'Entrada',consumo:'Consumo',saida:'Saída'};
+const NOME={entrada:'Entrada',consumo:'Consumo',saida:'Saída',perda:'Perda'};
 // Consumo pelo estoque contado: consumo = saldo do lote até a data (estoque anterior + entradas − saídas) − sacos contados no lote
 const r2=v=>Math.round(v*100)/100;
 const saldoAte=(k,d)=>r2(movs.filter(m=>m.lote===k&&m.data<=d).reduce((a,m)=>a+(m.tipo==='entrada'?1:-1)*(+m.qtd||0),0));
@@ -244,9 +245,9 @@ function consumoContagem(k,cont,d,obs){const s=saldoAte(k,d),c=r2(s-cont);if(c<0
 let sts={},modo='est',movs=[],stats={},filtro='',bulk=false,sel=new Set(),aberto=null,tipo='entrada',podeEscrever=false,nomes={};
 
 function calc(){
-  stats={};KEYS.forEach(k=>stats[k]={ent:0,con:0,sai:0,est:0});
-  for(const m of movs){const s=stats[m.lote];if(!s)continue;const q=+m.qtd||0;if(m.tipo==='entrada')s.ent+=q;else if(m.tipo==='consumo')s.con+=q;else if(m.tipo==='saida')s.sai+=q}
-  for(const k in stats){const s=stats[k];for(const f of ['ent','con','sai'])s[f]=Math.round(s[f]*100)/100;s.est=Math.round((s.ent-s.con-s.sai)*100)/100}
+  stats={};KEYS.forEach(k=>stats[k]={ent:0,con:0,sai:0,per:0,est:0});
+  for(const m of movs){const s=stats[m.lote];if(!s)continue;const q=+m.qtd||0;if(m.tipo==='entrada')s.ent+=q;else if(m.tipo==='consumo')s.con+=q;else if(m.tipo==='saida')s.sai+=q;else if(m.tipo==='perda')s.per+=q}
+  for(const k in stats){const s=stats[k];for(const f of ['ent','con','sai','per'])s[f]=Math.round(s[f]*100)/100;s.est=Math.round((s.ent-s.con-s.sai-s.per)*100)/100}
 }
 const corE=e=>e<=0?'var(--empty)':e<10?'var(--b1)':e<28?'var(--b2)':'var(--b3)';
 const corO=s=>s==='concluida'?'var(--ok)':s==='andamento'?'var(--and)':'var(--empty)';
@@ -303,7 +304,7 @@ function drawKpis(){
   const h=hoje(),seg=segunda();let ch=0,cs=0;
   for(const m of movs)if(m.tipo==='consumo'){if(m.data===h)ch+=+m.qtd;if(m.data>=seg&&m.data<=h)cs+=+m.qtd}
   let na=0,nk=0;for(const k of KEYS){const t=stOf(k);if(t==='andamento')na++;else if(t==='concluida')nk++}$('kAnd').textContent=na;$('kOk').textContent=nk+'/128';
-  {let ct=0;for(const k in stats)ct+=stats[k].con;ct=Math.round(ct*100)/100;const pv=CAP*KEYS.length;$('kTot').textContent=fmt(ct);$('kTotS').textContent='consumidos no total · '+(ct/pv*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% de '+fmt(pv)}$('kEst').textContent=fmt(est);$('kEnt').textContent=fmt(ent);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
+  {let ct=0;for(const k in stats)ct+=stats[k].con;ct=Math.round(ct*100)/100;const pv=CAP*KEYS.length;$('kTot').textContent=fmt(ct);$('kTotS').textContent='consumidos no total · '+(ct/pv*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% de '+fmt(pv)}{let pt=0;for(const k in stats)pt+=stats[k].per;$('kPer').textContent=fmt(Math.round(pt*100)/100)}$('kEst').textContent=fmt(est);$('kEnt').textContent=fmt(ent);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
 }
 
 function drawQuadras(){
@@ -333,9 +334,9 @@ function drawUlt(){
 function drawLote(){
   const k=aberto,s=stats[k],l=LOTS.find(x=>x.k===k);
   $('dTit').textContent='Lote '+k;$('dSub').textContent='Quadra '+l.q+' · lote '+pad(l.n);
-  $('nEst').textContent=fmt(s.est);$('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);
+  $('nEst').textContent=fmt(s.est);$('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);$('pInfo').textContent=s.per>0?`Perdidos neste lote até agora: ${fmt(s.per)} saco(s).`:'';
   const base=Math.max(CAP,s.ent);
-  $('meter').innerHTML=`<i style="width:${s.con/base*100}%;background:var(--b3)"></i><i style="width:${Math.max(s.est,0)/base*100}%;background:var(--b2)"></i><i style="width:${s.sai/base*100}%;background:var(--org)"></i>`;
+  $('meter').innerHTML=`<i style="width:${s.con/base*100}%;background:var(--b3)"></i><i style="width:${Math.max(s.est,0)/base*100}%;background:var(--b2)"></i><i style="width:${s.sai/base*100}%;background:var(--org)"></i><i style="width:${s.per/base*100}%;background:var(--red)"></i>`;
   const falta=CAP-s.ent;
   $('mTxt').textContent=falta>0?`Faltam ${fmt(Math.round(falta*100)/100)} sacos para completar os ${CAP} previstos.`:falta===0?`Os ${CAP} sacos previstos já foram entregues.`:`Entregue ${-falta} saco(s) acima do previsto.`;
   const st=stOf(k),si=sts[k];
@@ -408,8 +409,8 @@ async function lancar(lista){
 // ---- interação ----
 function abrir(k){
   if(!stats[k])return;aberto=k;
-  $('fErr').textContent='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
-  $('fDest').innerHTML='<option value="">Não transferir (devolução, perda…)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
+  $('fErr').textContent='';$('pErr').textContent='';$('pQtd').value='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
+  $('fDest').innerHTML='<option value="">Não transferir (devolução)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
   setTipo(stats[k].est>0?'estoque':'entrada');drawLote();
   if(!$('dlg').open)$('dlg').showModal();
 }
@@ -433,6 +434,7 @@ $('fm').addEventListener('submit',async e=>{
   try{await lancar(lista);$('fQtd').value='';$('fObs').value=''}catch(er){$('fErr').textContent=er.message}
   $('fBtn').disabled=false;
 });
+$('pBtn').addEventListener('click',async()=>{const k=aberto;if(!k)return;const v=$('pQtd').value,d=$('fData').value||hoje(),q=numQ(v);$('pErr').textContent='';if(v===''||!(q>0))return $('pErr').textContent='Informe quantos sacos foram perdidos.';const s=saldoAte(k,d);if(q>s)return $('pErr').textContent=`O lote tinha ${fmt(s)} saco(s) em ${br(d)}; não dá para perder mais do que isso.`;$('pBtn').disabled=true;try{await lancar([{lote:k,tipo:'perda',qtd:q,data:d,obs:'Perda: '+$('pMot').value.toLowerCase()}]);$('pQtd').value=''}catch(er){$('pErr').textContent=er.message}$('pBtn').disabled=false});
 async function marcar(k,s){
   if(!podeEscrever){precisaAcesso();throw new Error('sem acesso')}
   const v={s,data:$('fData').value||hoje()};
