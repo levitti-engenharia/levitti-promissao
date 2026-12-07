@@ -240,6 +240,12 @@ input[type=search]::placeholder { color: var(--mute); }
   #pBoard .bhead > div:first-child { flex: 1 1 170px; }
   #pBoard .pace, #pBoard .cron { order: 1; }
   #pBoard .multibar { order: 2; }
+  #pBoard .tools { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #qd { flex-wrap: nowrap; gap: 4px; }
+  #qd .chip { flex: 1; padding-inline: 4px; white-space: nowrap; }
+  #pBoard .zoom { display: grid; grid-template-columns: 1fr 1fr 40px 40px; gap: 4px; }
+  #pBoard .zoom .btn { width: 40px; }
+  #pBoard .zoom .chip { line-height: 1.2; padding-inline: 4px; }
   .sheet { max-height: min(86dvh, 100%); border-radius: 20px 20px 0 0; padding: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
