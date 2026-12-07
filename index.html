@@ -169,6 +169,12 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:1500px){.stamp{grid-template-columns:minmax(0,1fr)}.stamp .acts{justify-content:flex-start;align-items:center}}
 .only-m{display:none}
 .cron{margin-top:12px;padding:10px 12px;border-left:4px solid var(--line);background:var(--bg);border-radius:0 6px 6px 0;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 18px}
+.overview{margin-top:12px;padding:0 14px}
+.overview[open]{padding-bottom:14px}
+.overview>summary,.service-details>summary{padding:9px 0;min-height:40px;cursor:pointer;font-weight:600}
+.service-details{margin-top:4px}
+.service-details>summary{color:var(--acc)}
+.cron[hidden]{display:none}
 .cron.bad{border-left-color:var(--pend)}.cron.good{border-left-color:var(--done)}
 .cron b{font-variant-numeric:tabular-nums}.cron .pv{flex-basis:100%;color:var(--mute);font-size:13px}
 .neg{color:var(--pend);font-weight:700}.pos{color:var(--done);font-weight:700}
@@ -259,13 +265,49 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
    <input type="file" id="fImp" accept=".xlsx,.xlsm,.xls" hidden>
   </div>
  </header>
- <section class="kpis" aria-label="Indicadores">
-  <div class="kpi"><b id="k1">–</b><span>Avanço geral da obra</span></div>
-  <div class="kpi"><b id="k2">–</b><span>Serviços concluídos nos últimos 7 dias</span></div>
-  <div class="kpi"><b id="k3">–</b><span id="k3l">Serviços atrasados no cronograma</span></div>
-  <div class="kpi"><b id="k4">–</b><span id="k4l">Término previsto da obra</span></div>
- </section>
  <div class="banner" id="banner" hidden></div>
+
+ <details class="card overview" id="overview">
+  <summary>Indicadores e relatórios</summary>
+  <section class="kpis" aria-label="Indicadores">
+   <div class="kpi"><b id="k1">–</b><span>Avanço geral da obra</span></div>
+   <div class="kpi"><b id="k2">–</b><span>Serviços concluídos nos últimos 7 dias</span></div>
+   <div class="kpi"><b id="k3">–</b><span id="k3l">Serviços atrasados no cronograma</span></div>
+   <div class="kpi"><b id="k4">–</b><span id="k4l">Término previsto da obra</span></div>
+  </section>
+  <section class="card sec" style="margin-top:16px" aria-label="Atrasos e previsão">
+   <h3>Atrasos e previsão · cronograma Prevision</h3>
+   <div class="fc" id="cSum"></div>
+   <div class="scroll"><table class="stack"><thead><tr><th>Serviço</th><th class="r">Previsto até hoje</th><th class="r">Realizado</th><th class="r">Saldo (casas)</th><th class="r">Atraso</th><th class="r">Fim no cronograma</th><th class="r">Previsão (cronograma deslocado)</th><th class="r">Desvio</th><th class="r">No ritmo real</th></tr></thead><tbody id="cTab"></tbody></table></div>
+   <p class="hint" id="cNote" style="margin:12px 0 0"></p>
+  </section>
+  <div class="grid2">
+   <section class="card sec" aria-label="Produção por período">
+    <h3>Produção por período</h3>
+    <div class="row">
+     <label>De<input type="date" id="pFrom"></label>
+     <label>Até<input type="date" id="pTo"></label>
+     <div class="chips" id="pQuick">
+      <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
+      <button class="chip" data-p="w" aria-pressed="false">Semana atual</button>
+      <button class="chip" data-p="30" aria-pressed="false">30 dias</button>
+     </div>
+    </div>
+    <p class="hint" id="pAct" style="margin:12px 0 0"></p>
+    <div class="days" id="pDays"></div>
+    <div class="dlab" id="pLab"></div>
+    <div class="row" style="justify-content:space-between;margin-top:18px">
+     <b class="cond" style="font-size:18px">Todos os serviços no período</b>
+     <button class="btn" id="bCopy" type="button">Copiar relatório</button>
+    </div>
+    <table class="stack"><thead><tr><th>Serviço</th><th class="r">Casas</th><th>Lotes</th></tr></thead><tbody id="pTab"></tbody></table>
+   </section>
+   <section class="card sec" aria-label="Últimos lançamentos">
+    <h3>Últimos lançamentos no app</h3>
+    <ul class="log" id="log"></ul>
+   </section>
+  </div>
+ </details>
 
  <div class="main">
   <aside class="card" id="aside" aria-label="Serviços">
@@ -288,12 +330,15 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
     <div>
      <button class="btn only-m" id="bOpenL" type="button" style="margin-bottom:10px">Trocar serviço</button>
      <h2 id="aName">–</h2>
-     <div class="meta" id="aMeta"></div>
     </div>
     <div class="big" id="aBig">–</div>
    </div>
-   <div class="pace" id="aPace"></div>
-   <div class="cron" id="aCron" hidden></div>
+   <details class="service-details">
+    <summary>Detalhes do serviço</summary>
+    <div class="hint" id="aMeta"></div>
+    <div class="pace" id="aPace"></div>
+    <div class="cron" id="aCron" hidden></div>
+   </details>
    <div class="tools">
     <div class="chips" id="qd" role="group" aria-label="Quadra">
      <button class="chip" data-q="T" aria-pressed="true">Todas</button>
@@ -328,38 +373,6 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
   </section>
  </div>
 
- <section class="card sec" style="margin-top:16px" aria-label="Atrasos e previsão">
-  <h3>Atrasos e previsão · cronograma Prevision</h3>
-  <div class="fc" id="cSum"></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Serviço</th><th class="r">Previsto até hoje</th><th class="r">Realizado</th><th class="r">Saldo (casas)</th><th class="r">Atraso</th><th class="r">Fim no cronograma</th><th class="r">Previsão (cronograma deslocado)</th><th class="r">Desvio</th><th class="r">No ritmo real</th></tr></thead><tbody id="cTab"></tbody></table></div>
-  <p class="hint" id="cNote" style="margin:12px 0 0"></p>
- </section>
- <div class="grid2">
-  <section class="card sec" aria-label="Produção por período">
-   <h3>Produção por período</h3>
-   <div class="row">
-    <label>De<input type="date" id="pFrom"></label>
-    <label>Até<input type="date" id="pTo"></label>
-    <div class="chips" id="pQuick">
-     <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
-     <button class="chip" data-p="w" aria-pressed="false">Semana atual</button>
-     <button class="chip" data-p="30" aria-pressed="false">30 dias</button>
-    </div>
-   </div>
-   <p class="hint" id="pAct" style="margin:12px 0 0"></p>
-   <div class="days" id="pDays"></div>
-   <div class="dlab" id="pLab"></div>
-   <div class="row" style="justify-content:space-between;margin-top:18px">
-    <b class="cond" style="font-size:18px">Todos os serviços no período</b>
-    <button class="btn" id="bCopy" type="button">Copiar relatório</button>
-   </div>
-   <table class="stack"><thead><tr><th>Serviço</th><th class="r">Casas</th><th>Lotes</th></tr></thead><tbody id="pTab"></tbody></table>
-  </section>
-  <section class="card sec" aria-label="Últimos lançamentos">
-   <h3>Últimos lançamentos no app</h3>
-   <ul class="log" id="log"></ul>
-  </section>
- </div>
  <p class="hint" style="margin-top:18px">Base inicial: planilha “PRODUÇÃO DIÁRIA LEVITTI PROMISSÃO” (aba Serviços Executados), levantamento de <span id="lev"></span>. Mapa: implantação MAPA_OBRA. Os lançamentos feitos aqui ficam salvos para toda a equipe; só quem tem acesso aprovado pode lançar.</p>
 </div>
 
@@ -626,7 +639,7 @@ let FV=null,fcur=0,fquad='T',ftab='prod';
 const fok=c=>c==='4'||c==='7'||c==='8';
 function fcount(f,q){const c={};for(let i=0;i<LOTS.length;i++){if(q&&q!=='T'&&LOTS[i][0]!==q)continue;const k=f.s[i]||'0';c[k]=(c[k]||0)+1}return c}
 function setTab(t){ftab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
- const prod=t==='prod';['.wrap>.kpis','.wrap>.main','.wrap>.grid2'].forEach(s=>{const e=$(s);if(e)e.hidden=!prod});const at=document.querySelector('section[aria-label="Atrasos e previsão"]');if(at)at.hidden=!prod;
+ const prod=t==='prod';$('#overview').hidden=!prod;$('.wrap>.main').hidden=!prod;
  $('#fvsView').hidden=t!=='fvs';if(t==='fvs')renderFvs();window.gessoTab&&gessoTab(t==='gesso');try{localStorage.setItem('lvTab',t)}catch(e){}}
 function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').innerHTML='<p class="empty" style="padding:10px">Carregando conferências…</p>';return}
  const f=FV.fvs[fcur];
@@ -665,7 +678,7 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  <div class="tools"><div class="chips" id="fvQd" role="group" aria-label="Quadra"><button class="chip" data-q="T" aria-pressed="true">Todas</button><button class="chip" data-q="A" aria-pressed="false">Quadra A</button><button class="chip" data-q="B" aria-pressed="false">Quadra B</button><button class="chip" data-q="C" aria-pressed="false">Quadra C</button><button class="chip" data-q="D" aria-pressed="false">Quadra D</button></div></div>
  <div class="mapwrap" id="fvMw"><svg id="fvMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa de conferências"></svg></div>
  <div class="legend" id="fvLeg"></div><p class="hint" style="margin:10px 0 0">Toque em um lote para ver todas as FVS daquela casa.</p><p class="hint" id="fvSrc" style="margin:6px 0 0"></p></section></div>`;
- $('.kpis').before(v);
+ $('#overview').before(v);
  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
  $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;fchosen=true;$('#fvBoard').classList.remove('idle');renderFvs();$('#fvAside').classList.remove('on')});
  $('#fvQd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fquad=b.dataset.q;document.querySelectorAll('#fvQd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderFvs()});
@@ -693,7 +706,7 @@ $('#q').addEventListener('input',e=>{qtxt=norm(e.target.value);if(qtxt&&filt!=='
 $('#qd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;quad=b.dataset.q;document.querySelectorAll('#qd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderMap()});
 $('#zIn').onclick=()=>{zoom=Math.min(4,zoom*1.5);renderMap()};$('#zOut').onclick=()=>{zoom=Math.max(1,zoom/1.5);renderMap()};
 $('#bLate').onclick=()=>{showLate=!showLate;$('#bLate').setAttribute('aria-pressed',showLate);renderMap()};
-$('#cTab').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r){select(r.dataset.id);$('.board').scrollIntoView({behavior:'smooth'})}});
+$('#cTab').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r){$('#overview').open=false;select(r.dataset.id);$('.board').scrollIntoView({behavior:'smooth'})}});
 $('#bMulti').onclick=()=>{if(!canWrite){needAccess();return}setMulti(!multi)};
 const lotAct=l=>{if(multi){picked.has(l)?picked.delete(l):picked.add(l);updMulti();renderMap()}else openSheet(l)};
 $('#map').addEventListener('click',e=>{const g=e.target.closest('.lot');if(g)lotAct(g.dataset.l)});
