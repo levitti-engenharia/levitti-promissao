@@ -57,16 +57,19 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
 <header class="band" style="padding-bottom:8px"><div class="wrap">
   <div class="top">
     <div><h1>Estoque de gesso por lote</h1><p>Residencial Levitti Promissão · 4 quadras · 128 lotes · previsto 28 sacos por lote</p></div>
-    <div class="kpis" id="kpis">
+    <details class="stock-overview">
+     <summary>Indicadores de gesso</summary>
+     <div class="kpis" id="kpis">
       <div class="kpi"><b id="kEst">0</b><span>sacos em estoque</span></div>
       <div class="kpi"><b id="kEnt">0</b><span>entregues de 3.584</span></div>
       <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
       <div class="kpi"><b id="kPer">0</b><span>sacos perdidos</span></div>
-<div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
+      <div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
       <div class="kpi"><b id="kSem">0</b><span>consumidos na semana</span></div>
       <div class="kpi"><b id="kAnd">0</b><span>casas em andamento</span></div>
       <div class="kpi"><b id="kOk">0</b><span>casas concluídas</span></div>
-    </div>
+     </div>
+    </details>
   </div>
   <div class="authbar"><a href="../" class="voltar">← Produção de campo</a><div id="auth" class="acts"></div></div>
   <div id="note" role="status"></div>

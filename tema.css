@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#eef3f7, #0c1522);
-  --panel: light-dark(#fff, #142132);
-  --ink: light-dark(#182b40, #eaf1f7);
-  --mute: light-dark(#4e6377, #a7bbc9);
-  --line: light-dark(#d4dfe8, #314457);
-  --chip: light-dark(#eff4f8, #1c2d40);
-  --acc: light-dark(#08746a, #6ee3cb);
+  --bg: light-dark(#eff4f1, #0e1717);
+  --panel: light-dark(#fff, #162322);
+  --ink: light-dark(#172e2b, #edf6f2);
+  --mute: light-dark(#4b625d, #afc4be);
+  --line: light-dark(#d4e0db, #334844);
+  --chip: light-dark(#edf4f0, #20312f);
+  --acc: light-dark(#086954, #83e4c8);
   --onacc: light-dark(#fff, #0c2824);
   --focus: light-dark(#146fa8, #82caf0);
   --accent-soft: color-mix(in srgb, var(--acc) 12%, var(--panel));

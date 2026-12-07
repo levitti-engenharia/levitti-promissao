@@ -54,3 +54,17 @@ dialog::backdrop { background: rgb(5 17 30 / .45); }
   button { transition: background-color var(--motion), color var(--motion), border-color var(--motion); }
   #map .lot polygon, #map .lot rect { transition: stroke var(--motion); }
 }
+
+.stock-overview > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  color: var(--acc);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  font-weight: 700;
+}
+.stock-overview .kpis { margin-top: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .stock-overview[open] .kpis { animation: rise 200ms both; }
+}

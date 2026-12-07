@@ -210,6 +210,79 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
  </header>
  <div class="banner" id="banner" hidden></div>
 
+
+
+ <div class="main workspace">
+  <dialog class="service-picker" id="aside" aria-labelledby="servicesHeading">
+   <div class="ahead">
+    <div class="picker-heading"><h2 id="servicesHeading">Serviços</h2><span class="hint" id="nAct"></span><button class="btn" id="bCloseL" type="button">Fechar</button></div>
+    <input type="search" id="q" placeholder="Buscar serviço" aria-label="Buscar serviço" autofocus>
+    <div class="chips" id="flt" role="group" aria-label="Filtrar serviços">
+     <button class="chip" data-f="exec" aria-pressed="true">Em execução</button>
+     <button class="chip" data-f="todo" aria-pressed="false">Não iniciados</button>
+     <button class="chip" data-f="fim" aria-pressed="false">Concluídos</button>
+     <button class="chip" data-f="all" aria-pressed="false">Todos</button>
+    </div>
+   </div>
+   <div class="list" id="list"></div>
+  </dialog>
+
+  <section class="card board" id="pBoard" aria-label="Mapa de produção">
+   <header class="field-header">
+    <div class="bhead">
+     <h2 id="aName" tabindex="-1">–</h2>
+     <div class="big" id="aBig">–</div>
+    </div>
+    <div class="field-actions">
+     <button class="btn field-primary" id="bOpenL" type="button" aria-haspopup="dialog">Trocar serviço</button>
+     <select id="goLot" aria-label="Localizar lote"></select>
+     <button class="btn" id="bReports" type="button" aria-controls="overview" aria-expanded="false">Relatórios</button>
+    </div>
+   </header>
+   <div class="tools">
+    <div class="chips" id="qd" role="group" aria-label="Quadra">
+     <button class="chip" data-q="T" aria-pressed="true">Todas</button>
+     <button class="chip" data-q="A" aria-pressed="false">Quadra A</button>
+     <button class="chip" data-q="B" aria-pressed="false">Quadra B</button>
+     <button class="chip" data-q="C" aria-pressed="false">Quadra C</button>
+     <button class="chip" data-q="D" aria-pressed="false">Quadra D</button>
+    </div>
+    <div class="zoom">
+     <button class="chip" id="bLate" type="button" aria-pressed="true">Atrasos do cronograma</button>
+     <button class="chip" id="bMulti" type="button" aria-pressed="false">Selecionar vários</button>
+     <button class="btn" id="zOut" type="button" aria-label="Diminuir zoom">−</button>
+     <button class="btn" id="zIn" type="button" aria-label="Aumentar zoom">+</button>
+    </div>
+   </div>
+   <div class="field-map">
+    <div class="mapwrap" id="mw"><svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Implantação dos lotes"></svg></div>
+    <div class="map-info">
+     <h3>Legenda do mapa</h3>
+     <div class="legend" id="legend"></div>
+     <p class="hint" id="hint">Toque em um lote para lançar o serviço.</p>
+    </div>
+   </div>
+   <details class="service-details">
+    <summary>Detalhes do serviço</summary>
+    <div class="service-details-content">
+     <div class="meta" id="aMeta"></div>
+     <div class="pace" id="aPace"></div>
+     <div class="cron" id="aCron" hidden></div>
+    </div>
+   </details>
+   <div class="multibar" id="mbar" hidden>
+    <b id="mN">0 lotes</b><span class="mL" id="mL"></span>
+    <input type="date" id="mDate" aria-label="Data de conclusão">
+    <button class="btn" data-m="done" type="button">Concluído</button>
+    <button class="btn" data-m="prog" type="button">Em andamento</button>
+    <button class="btn" data-m="conf" type="button">Conferido</button>
+    <button class="btn" data-m="pend" type="button">Pendência</button>
+    <button class="btn" data-m="none" type="button">Limpar</button>
+    <button class="btn" data-m="cancel" type="button">Cancelar</button>
+   </div>
+  </section>
+ </div>
+
  <details class="overview" id="overview">
   <summary>Indicadores e relatórios</summary>
   <div class="overview-content">
@@ -254,71 +327,6 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
    <p class="hint" style="margin-top:18px">Base inicial: planilha “PRODUÇÃO DIÁRIA LEVITTI PROMISSÃO” (aba Serviços Executados), levantamento de <span id="lev"></span>. Mapa: implantação MAPA_OBRA. Os lançamentos feitos aqui ficam salvos para toda a equipe; só quem tem acesso aprovado pode lançar.</p>
   </div>
  </details>
-
- <div class="main">
-  <aside class="card" id="aside" aria-label="Serviços">
-   <div class="ahead">
-    <h2>Serviços <span class="hint" id="nAct"></span><button class="btn only-m" id="bCloseL" type="button" aria-label="Fechar lista">Fechar</button></h2>
-    <input type="search" id="q" placeholder="Buscar serviço" aria-label="Buscar serviço">
-    <div class="chips" id="flt" role="group" aria-label="Filtrar serviços">
-     <button class="chip" data-f="exec" aria-pressed="true">Em execução</button>
-     <button class="chip" data-f="todo" aria-pressed="false">Não iniciados</button>
-     <button class="chip" data-f="fim" aria-pressed="false">Concluídos</button>
-     <button class="chip" data-f="all" aria-pressed="false">Todos</button>
-    </div>
-   </div>
-   <div class="list" id="list"></div>
-  </aside>
-
-  <section class="card board" id="pBoard" aria-label="Mapa de produção">
-   <div class="bhead">
-    <div>
-     <button class="btn only-m" id="bOpenL" type="button" style="margin-bottom:10px">Trocar serviço</button>
-     <h2 id="aName" tabindex="-1">–</h2>
-    </div>
-    <div class="big" id="aBig">–</div>
-   </div>
-   <details class="service-details">
-    <summary>Detalhes do serviço</summary>
-    <div class="service-details-content">
-     <div class="meta" id="aMeta"></div>
-     <div class="pace" id="aPace"></div>
-     <div class="cron" id="aCron" hidden></div>
-    </div>
-   </details>
-   <div class="tools">
-    <div class="chips" id="qd" role="group" aria-label="Quadra">
-     <button class="chip" data-q="T" aria-pressed="true">Todas</button>
-     <button class="chip" data-q="A" aria-pressed="false">Quadra A</button>
-     <button class="chip" data-q="B" aria-pressed="false">Quadra B</button>
-     <button class="chip" data-q="C" aria-pressed="false">Quadra C</button>
-     <button class="chip" data-q="D" aria-pressed="false">Quadra D</button>
-    </div>
-    <div class="zoom">
-     <button class="chip" id="bLate" type="button" aria-pressed="true">Atrasos do cronograma</button>
-     <button class="chip" id="bMulti" type="button" aria-pressed="false">Selecionar vários</button>
-     <button class="btn" id="zOut" type="button" aria-label="Diminuir zoom">−</button>
-     <button class="btn" id="zIn" type="button" aria-label="Aumentar zoom">+</button>
-    </div>
-   </div>
-   <div class="mapwrap" id="mw"><svg id="map" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Implantação dos lotes"></svg></div>
-   <div class="legend" id="legend"></div>
-   <div class="row" style="margin-top:10px;justify-content:space-between">
-    <span class="hint" id="hint">Toque em um lote para lançar o serviço.</span>
-    <label style="flex:0 1 240px">Ir direto ao lote<select id="goLot"></select></label>
-   </div>
-   <div class="multibar" id="mbar" hidden>
-    <b id="mN">0 lotes</b><span class="mL" id="mL"></span>
-    <input type="date" id="mDate" aria-label="Data de conclusão">
-    <button class="btn" data-m="done" type="button">Concluído</button>
-    <button class="btn" data-m="prog" type="button">Em andamento</button>
-    <button class="btn" data-m="conf" type="button">Conferido</button>
-    <button class="btn" data-m="pend" type="button">Pendência</button>
-    <button class="btn" data-m="none" type="button">Limpar</button>
-    <button class="btn" data-m="cancel" type="button">Cancelar</button>
-   </div>
-  </section>
- </div>
 
 
 </div>
@@ -386,7 +394,7 @@ const QN={A:32,B:22,C:36,D:38};
 
 let ov={}, db=null, user=null, uid=null, canWrite=false, names={}, perfil=null, sb=null;
 let E={};               // efetivo: id -> [valor por lote]
-let fchosen=false,cur=null, filt='exec', quad='T', zoom=1, multi=false, picked=new Set(), openLot=null, qtxt='';
+let cur=null, filt='exec', quad='T', zoom=1, multi=false, picked=new Set(), openLot=null, qtxt='';
 const st={from:'',to:''};
 
 function rebuild(){E={};for(const a of ACTS){const o=(ov[a.id]&&ov[a.id].c)||{};E[a.id]=a.base.map((v,i)=>{const x=o[LOTS[i]];return x&&typeof x==='object'?String(x.v??''):v})}}
@@ -423,10 +431,22 @@ const bbox=ps=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;ps.forEach(p=>p.forEach(([x,y])=>{
 const QB={};['A','B','C','D'].forEach(q=>{QB[q]=bbox(LOTS.filter(l=>l[0]===q).map(l=>G.lots[l]))});
 function lotCls(id,l){const v=E[id][LI[l]],r=rv(id,l);let c='lot';if(isD(v))c+=' done';else if(v==='and')c+=' prog';if(showLate&&!isD(v)){const c2=CR[id];if(c2&&c2.be[LI[l]]!=null&&c2.be[LI[l]]<dn(today()))c+=' late'}if(r&&r.v==='p')c+=' pend';if(quad!=='T'&&l[0]!==quad)c+=' dim';if(picked.has(l))c+=' picked';if(openLot===l)c+=' open';return c}
 function lotLabel(id,l){const v=E[id][LI[l]],r=rv(id,l);return `Quadra ${l[0]}, lote ${l.slice(1)}: `+(isD(v)?'concluído em '+brF(v):v==='and'?'em andamento':'sem lançamento')+(r&&r.v==='f'?', conferido':r&&r.v==='p'?', com pendência':'')}
+function sizeMap(svg,container,block,scale=1){
+ let bounds=[0,0,G.W,G.H];
+ if(block!=='T'){
+  const [x,y,right,bottom]=QB[block];
+  bounds=[x-14,y-14,right-x+28,bottom-y+28];
+ }
+ const [, , width,height]=bounds;
+ const available=container.clientWidth||800;
+ const ratio=block==='T'?Math.min(available,760)/width:Math.min(available/width,innerHeight*.8/height);
+ svg.setAttribute('viewBox',bounds.join(' '));
+ svg.style.width=Math.round(width*ratio*scale)+'px';
+ svg.style.height=Math.round(height*ratio*scale)+'px';
+}
 function renderMap(){
  const svg=$('#map'),id=cur.id;
- const BIG=quad==='T'&&($('#mw').clientWidth||800)>=560;let vb=[0,0,G.W+(BIG?140:0),G.H];if(quad!=='T'){const b=QB[quad];vb=[b[0]-14,b[1]-14,b[2]-b[0]+28,b[3]-b[1]+28]}
- svg.setAttribute('viewBox',vb.join(' '));{const cw=$('#mw').clientWidth||800,mh=innerHeight*.8;let s=Math.min(cw/vb[2],mh/vb[3]);if(quad==='T')s=(BIG?Math.min(cw-12,600*vb[2]/G.W):Math.min(cw,600))/vb[2];svg.style.width=Math.round(vb[2]*s*zoom)+'px';svg.style.height=Math.round(vb[3]*s*zoom)+'px'}
+ sizeMap(svg,$('#mw'),quad,zoom);
  const pts=p=>p.map(q=>q.join(',')).join(' ');
  let h=`<polygon class="site" points="${pts(G.site)}"/><polygon class="lazer" points="${pts(G.lazer)}"/>`;
  const lc=cen(G.lazer);h+=`<text class="lazer-t" x="${lc[0]}" y="${lc[1]+5}" text-anchor="middle">Área de lazer</text>`;
@@ -443,9 +463,6 @@ function renderMap(){
  svg.innerHTML=h;
  // legenda
  let c={done:0,prog:0,none:0,f:0,p:0,late:0};const CC=CR[id],tt=dn(today());for(const l of LOTS){if(quad!=='T'&&l[0]!==quad)continue;const v=E[id][LI[l]];if(CC&&!isD(v)&&CC.be[LI[l]]!=null&&CC.be[LI[l]]<tt)c.late++;if(isD(v))c.done++;else if(v==='and')c.prog++;else c.none++;const r=rv(id,l);if(r&&r.v==='f')c.f++;if(r&&r.v==='p')c.p++}
- const LG=[['Concluído',c.done,'fill:var(--done)'],['Em andamento',c.prog,'fill:var(--prog)'],['Sem lançamento',c.none,'fill:var(--lot);stroke:var(--lotl)'],['Conferido',c.f,'fill:var(--conf)','c'],['Pendência',c.p,'fill:none;stroke:var(--pend);stroke-width:3']];if(CC&&showLate)LG.push(['Atrasado no cronograma',c.late,'fill:color-mix(in srgb,var(--pend) 20%,var(--lot));stroke:var(--pend);stroke-width:2']);
- $('#legend').hidden=BIG;
- if(BIG){const x0=G.W-118,y0=1040,rh=34;let g=`<g class="mleg" pointer-events="none"><rect x="${x0}" y="${y0}" width="252" height="${LG.length*rh+48}" rx="8" class="mleg-bg"/><text x="${x0+14}" y="${y0+28}" class="mleg-t">Legenda</text>`;LG.forEach(([t,n,st,k],i)=>{const y=y0+44+i*rh;g+=k==='c'?`<circle cx="${x0+23}" cy="${y+9}" r="9" style="${st}"/>`:`<rect x="${x0+14}" y="${y}" width="18" height="18" rx="3" style="${st}"/>`;g+=`<text x="${x0+42}" y="${y+14}" class="mleg-i">${t} <tspan font-weight="700">${n}</tspan></text>`});svg.insertAdjacentHTML('beforeend',g+'</g>')}
  $('#legend').innerHTML=`<span><i class="sw" style="background:var(--done);border-color:var(--done)"></i>Concluído <b>${c.done}</b></span><span><i class="sw" style="background:var(--prog);border-color:var(--prog)"></i>Em andamento <b>${c.prog}</b></span><span><i class="sw" style="background:var(--lot)"></i>Sem lançamento <b>${c.none}</b></span><span><i class="sw" style="background:var(--conf);border-color:var(--conf);border-radius:50%"></i>Conferido <b>${c.f}</b></span><span><i class="sw" style="border:2.5px solid var(--pend)"></i>Pendência <b>${c.p}</b></span>`+(CC&&showLate?`<span><i class="sw" style="background:color-mix(in srgb,var(--pend) 20%,var(--lot));border-color:var(--pend)"></i>Atrasado no cronograma <b>${c.late}</b></span>`:'');
 }
 function renderHead(){
@@ -590,8 +607,10 @@ function setTab(t){ftab=t;document.querySelectorAll('#tabs [role=tab]').forEach(
  $('#fvsView').hidden=t!=='fvs';if(prod&&cur)renderMap();if(t==='fvs')renderFvs();window.gessoTab&&gessoTab(t==='gesso');try{localStorage.setItem('lvTab',t)}catch(e){}}
 function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').innerHTML='<p class="empty" style="padding:10px">Carregando conferências…</p>';return}
  const f=FV.fvs[fcur];
+ $('#fvLoading').hidden=true;
+ $('#fvMap').removeAttribute('hidden');
  $('#fvList').innerHTML=FV.fvs.map((x,i)=>{const c=fcount(x,'T'),ok=(c['4']||0)+(c['7']||0)+(c['8']||0),sem=c['0']||0,rec=c['5']||0,ri=c['2']||0;const bad=rec+ri;
-  return `<button class="it" data-i="${i}" aria-current="${fchosen&&i===fcur}"><span class="nm">${esc(x.n)}${x.fvs?`<span class="hint"> · ${esc(x.fvs)}</span>`:''}</span><span class="ct">${ok}/${LOTS.length}</span>${bad?`<span><span class="tag late">${bad} recusada${bad>1?'s':''}/reinspeção</span></span><span></span>`:sem===LOTS.length?'<span><span class="tag">sem fichas</span></span><span></span>':''}<span class="bar"><i style="width:${ok/LOTS.length*100}%"></i><i style="width:${((c['3']||0)+(c['9']||0)+(c['6']||0)+(c['1']||0))/LOTS.length*100}%;background:var(--conf)"></i></span></button>`}).join('');
+  return `<button class="it" data-i="${i}" aria-current="${i===fcur}"><span class="nm">${esc(x.n)}${x.fvs?`<span class="hint"> · ${esc(x.fvs)}</span>`:''}</span><span class="ct">${ok}/${LOTS.length}</span>${bad?`<span><span class="tag late">${bad} recusada${bad>1?'s':''}/reinspeção</span></span><span></span>`:sem===LOTS.length?'<span><span class="tag">sem fichas</span></span><span></span>':''}<span class="bar"><i style="width:${ok/LOTS.length*100}%"></i><i style="width:${((c['3']||0)+(c['9']||0)+(c['6']||0)+(c['1']||0))/LOTS.length*100}%;background:var(--conf)"></i></span></button>`}).join('');
  $('#fvN').textContent=FV.fvs.length+' FVS';
  $('#fvName').textContent=f.n;const rp=f.resp||{};const rs=[...new Set(Object.values(rp).filter(Boolean))];
  $('#fvMeta').textContent=[f.fvs?'Ficha '+f.fvs:'Sem ficha aberta no Construpoint',f.cp&&f.cp.toUpperCase()!==f.n.toUpperCase()?'Modelo: '+f.cp:'',rs.length?'Responsável: '+(rs.length===1?rs[0]:'ABCD'.split('').filter(q=>rp[q]).map(q=>q+': '+rp[q]).join(' · ')):''].filter(Boolean).join(' · ');
@@ -601,15 +620,12 @@ function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').in
  $('#fvSrc').textContent=`Fonte: ${FV.fonte}. Atualizado em ${brF(FV.lev.slice(0,10))} ${FV.lev.slice(11,16)}. Quando uma casa tem mais de uma ficha (cômodos ou quadra), vale a situação menos avançada.`;
  renderFvsMap()}
 function renderFvsMap(){if(!FV)return;const f=FV.fvs[fcur],svg=$('#fvMap');
- const BIG=fquad==='T'&&($('#fvMw').clientWidth||800)>=560;let vb=[0,0,G.W+(BIG?140:0),G.H];if(fquad!=='T'){const b=QB[fquad];vb=[b[0]-14,b[1]-14,b[2]-b[0]+28,b[3]-b[1]+28]}
- svg.setAttribute('viewBox',vb.join(' '));{const cw=$('#fvMw').clientWidth||800,mh=innerHeight*.8;let s=Math.min(cw/vb[2],mh/vb[3]);if(fquad==='T')s=(BIG?Math.min(cw-12,600*vb[2]/G.W):Math.min(cw,600))/vb[2];svg.style.width=Math.round(vb[2]*s)+'px';svg.style.height=Math.round(vb[3]*s)+'px'}
+ sizeMap(svg,$('#fvMw'),fquad);
  const pts=p=>p.map(q=>q.join(',')).join(' ');
  let h=`<polygon class="site" points="${pts(G.site)}"/><polygon class="lazer" points="${pts(G.lazer)}"/>`;const lc=cen(G.lazer);h+=`<text class="lazer-t" x="${lc[0]}" y="${lc[1]+5}" text-anchor="middle">Área de lazer</text>`;
  LOTS.forEach((l,i)=>{const p=G.lots[l],[cx,cy]=cen(p),bb=bbox([p]),k=f.s[i]||'0',st=FST[k]||FST[0];const dark=k==='4'||k==='7'||k==='8'||k==='3'||k==='9'||k==='5';
   h+=`<g class="lot fv" data-l="${l}" tabindex="0" role="button" aria-label="${esc('Quadra '+l[0]+' lote '+l.slice(1)+': '+st[0])}"><polygon points="${pts(p)}" style="fill:${st[1]}"/><text class="n" x="${bb[0]+(p.length>4?18:6)}" y="${bb[1]+(p.length>4?16:14)}" style="${dark?'fill:#fff':''}">${l.slice(1)}</text><text class="d" x="${cx}" y="${cy+11}" style="font-size:12.5px;${dark?'fill:#fff':''}">${k==='0'?'':st[2]}</text></g>`});
  for(const q of['A','B','C','D']){const ps=LOTS.filter(l=>l[0]===q).map(l=>G.lots[l]);const b=bbox(ps);h+=`<g class="qlab" transform="translate(${(b[0]+b[2])/2},${b[1]-17})"><circle r="13"/><text y="6">${q}</text></g>`}
- const c=fcount(f,'T'),LG=FORD.filter(k=>c[k]);$('#fvLeg').hidden=BIG;
- if(BIG){const x0=G.W-118,y0=1040,rh=34;h+=`<g class="mleg" pointer-events="none"><rect x="${x0}" y="${y0}" width="252" height="${LG.length*rh+48}" rx="8" class="mleg-bg"/><text x="${x0+14}" y="${y0+28}" class="mleg-t">Legenda</text>`;LG.forEach((k,i)=>{const y=y0+44+i*rh;h+=`<rect x="${x0+14}" y="${y}" width="18" height="18" rx="3" style="fill:${FST[k][1]};stroke:var(--lotl)"/><text x="${x0+42}" y="${y+14}" class="mleg-i">${FST[k][0]} <tspan font-weight="700">${c[k]}</tspan></text>`});h+='</g>'}
  svg.innerHTML=h}
 function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f.d&&f.d[l];const det=d?d.split(',').map(x=>{const[a,n]=x.split('x');return `${n} ficha${n>1?'s':''} ${FST[a][0].toLowerCase()}`}).join(', '):'';
  const all=FV.fvs.map(x=>{const kk=x.s[i]||'0';return `<tr><td>${esc(x.n)}</td><td><i class="sw" style="background:${FST[kk][1]};border-color:${FST[kk][1]};vertical-align:-2px"></i> ${FST[kk][0]}</td></tr>`}).join('');
@@ -620,20 +636,40 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  const gv=document.createElement('div');gv.id='gessoView';gv.hidden=true;$('#tabs').after(gv);const fitG=sc=>{const f=gv.querySelector('iframe');if(!f||gv.hidden)return;try{const d=f.contentDocument;if(d&&d.body&&f.contentWindow.location.href!=='about:blank'){const h=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);if(h>80&&Math.abs(h-f.offsetHeight)>1)f.style.height=h+'px';const r=f.getBoundingClientRect(),tabs=$('#tabs'),nav=tabs.getBoundingClientRect(),bottom=getComputedStyle(tabs).position==='fixed',top=Math.max(r.top,bottom?0:nav.bottom),bot=Math.min(bottom?nav.top:innerHeight,r.bottom);d.documentElement.style.setProperty('--vt',Math.max(0,top-r.top)+'px');d.documentElement.style.setProperty('--vh',Math.max(220,bot-top)+'px')}}catch(e){}if(sc){const tabs=$('#tabs'),offset=getComputedStyle(tabs).position==='fixed'?0:tabs.offsetHeight+20;const y=gv.getBoundingClientRect().top+scrollY;scrollTo(0,Math.max(0,y-offset))}};addEventListener('resize',()=>fitG(false));addEventListener('scroll',()=>fitG(false),{passive:true});
  window.gessoTab=on=>{gv.hidden=!on;document.documentElement.classList.toggle('gon',on);if(on&&!gv.firstChild){gv.innerHTML='<iframe src="gesso/?embed=1" title="Controle de gesso" scrolling="no" style="display:block;width:100%;height:900px;border:0;margin-top:8px;overflow:hidden"></iframe>';const f=gv.firstChild;const hk=()=>{try{const w=f.contentWindow,d=f.contentDocument;if(!w||w.__hk||w.location.href==='about:blank'||d.readyState==='loading'||!d.body)return;w.__hk=1;new ResizeObserver(()=>fitG(false)).observe(d.body);fitG(false)}catch(e){}};f.addEventListener('load',()=>{hk();fitG(false)});const iv=setInterval(()=>{hk();try{if(f.contentWindow.__hk)clearInterval(iv)}catch(e){}},300)}if(on)requestAnimationFrame(()=>fitG(true))};
  const v=document.createElement('div');v.id='fvsView';v.hidden=true;
- v.innerHTML=`<div class="main"><aside class="card" id="fvAside" aria-label="FVS"><div class="ahead"><h2>FVS <span class="hint" id="fvN"></span><button class="btn only-m" id="fvClose" type="button">Fechar</button></h2><p class="hint" style="margin:0">Situação das fichas no Construpoint, casa a casa.</p></div><div class="list" id="fvList"></div></aside>
- <section class="card board idle" id="fvBoard" aria-label="Mapa de conferências"><div class="idle-msg"><div class="idle-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.5 13l2.5 2.5 4.5-5"/></svg></div><h2>Escolha uma FVS</h2><p>Selecione uma FVS na lista para ver no mapa a situação das fichas casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('fvAside').classList.add('on')">Escolher FVS</button></div><div class="bhead"><div><button class="btn only-m" id="fvOpen" type="button" style="margin-bottom:10px">Trocar FVS</button><h2 id="fvName">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
- <div class="tools"><div class="chips" id="fvQd" role="group" aria-label="Quadra"><button class="chip" data-q="T" aria-pressed="true">Todas</button><button class="chip" data-q="A" aria-pressed="false">Quadra A</button><button class="chip" data-q="B" aria-pressed="false">Quadra B</button><button class="chip" data-q="C" aria-pressed="false">Quadra C</button><button class="chip" data-q="D" aria-pressed="false">Quadra D</button></div></div>
- <div class="mapwrap" id="fvMw"><svg id="fvMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa de conferências"></svg></div>
- <div class="legend" id="fvLeg"></div><p class="hint" style="margin:10px 0 0">Toque em um lote para ver todas as FVS daquela casa.</p><p class="hint" id="fvSrc" style="margin:6px 0 0"></p></section></div>`;
+ v.innerHTML=`<div class="main workspace"><dialog class="service-picker" id="fvAside" aria-labelledby="fvsHeading">
+  <div class="ahead"><div class="picker-heading"><h2 id="fvsHeading">Fichas de verificação</h2><span class="hint" id="fvN"></span><button class="btn" id="fvClose" type="button">Fechar</button></div></div>
+  <div class="list" id="fvList"></div>
+ </dialog>
+ <section class="card board" id="fvBoard" aria-label="Mapa de conferências">
+  <header class="field-header">
+   <div class="bhead"><h2 id="fvName">Conferências</h2><div class="big" id="fvBig"></div></div>
+   <div class="field-actions"><button class="btn field-primary" id="fvOpen" type="button" aria-haspopup="dialog">Escolher ficha</button></div>
+  </header>
+  <div class="tools"><div class="chips" id="fvQd" role="group" aria-label="Quadra"><button class="chip" data-q="T" aria-pressed="true">Todas</button><button class="chip" data-q="A" aria-pressed="false">Quadra A</button><button class="chip" data-q="B" aria-pressed="false">Quadra B</button><button class="chip" data-q="C" aria-pressed="false">Quadra C</button><button class="chip" data-q="D" aria-pressed="false">Quadra D</button></div></div>
+  <div class="field-map">
+   <div class="mapwrap" id="fvMw"><p class="hint map-loading" id="fvLoading" role="status">Carregando conferências…</p><svg id="fvMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa de conferências" hidden></svg></div>
+   <div class="map-info"><h3>Legenda do mapa</h3><div class="legend" id="fvLeg"></div><p class="hint">Toque em um lote para ver suas fichas.</p></div>
+  </div>
+  <details class="service-details"><summary>Detalhes da ficha</summary><div class="service-details-content"><div id="fvMeta"></div><p id="fvSrc"></p></div></details>
+ </section></div>`;
  $('#overview').before(v);
  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
- $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;fchosen=true;$('#fvBoard').classList.remove('idle');renderFvs();$('#fvAside').classList.remove('on')});
+ $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;renderFvs();$('#fvAside').close()});
  $('#fvQd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fquad=b.dataset.q;document.querySelectorAll('#fvQd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderFvs()});
  $('#fvMap').addEventListener('click',e=>{const g=e.target.closest('.lot');if(g)fvLot(g.dataset.l)});
  $('#fvMap').addEventListener('keydown',e=>{const g=e.target.closest('.lot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fvLot(g.dataset.l)}});
- $('#fvOpen').onclick=()=>$('#fvAside').classList.add('on');$('#fvClose').onclick=()=>$('#fvAside').classList.remove('on');
+ $('#fvOpen').onclick=()=>$('#fvAside').showModal();$('#fvClose').onclick=()=>$('#fvAside').close();
  addEventListener('resize',()=>{if(ftab==='fvs'){clearTimeout(window.__fz);window.__fz=setTimeout(renderFvsMap,150)}});
- fetch('fvs.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.fvs){FV=j;const i=j.fvs.findIndex(x=>/calhas/i.test(x.n));fcur=i>=0?i:0;if(ftab==='fvs')renderFvs()}}).catch(()=>{});
+ fetch('fvs.json',{cache:'no-store'}).then(r=>{
+  if(!r.ok)throw new Error('FVS indisponíveis');
+  return r.json();
+ }).then(j=>{
+  if(!j.fvs?.length)throw new Error('FVS indisponíveis');
+  FV=j;const i=j.fvs.findIndex(x=>/calhas/i.test(x.n));fcur=i>=0?i:0;if(ftab==='fvs')renderFvs();
+ }).catch(()=>{
+  $('#fvLoading').textContent='Conferências indisponíveis. Recarregue para tentar novamente.';
+  $('#fvOpen').disabled=true;
+ });
  let t0='prod';try{t0=localStorage.getItem('lvTab')||'prod'}catch(e){}if(t0==='fvs'||t0==='gesso')setTab(t0);
 })();
 
@@ -643,7 +679,7 @@ function modal(title,html,btns){$('#mT').textContent=title;$('#mB').innerHTML=ht
  btns.forEach(([lb,fn],i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===btns.length-1?' pri':'');b.textContent=lb;b.onclick=async()=>{$('#modal').hidden=true;if(fn)await fn()};f.appendChild(b)});$('#modal').hidden=false;f.lastChild&&f.lastChild.focus()}
 function useCap(n){try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}}
 function setSync(k,txt){$('#sync').innerHTML=`<span class="dot ${k}"></span><span>${esc(txt)}</span>`}
-function select(id){cur=AI[id];if(openLot)closeSheet();if(multi)setMulti(false);renderAll();$('#aside').classList.remove('on')}
+function select(id){cur=AI[id];if(openLot)closeSheet();if(multi)setMulti(false);renderAll();if($('#aside').open)$('#aside').close()}
 function renderAll(){cronAll();renderList();renderHead();renderMap();renderKpis();renderPeriod();renderLog();if(openLot)renderSheet()}
 
 /* ---------- eventos ---------- */
@@ -670,19 +706,27 @@ $('#sSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#sRev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sv.r=b.dataset.v;renderSheet()});
 $('#sSave').onclick=saveSheet;$('#sX').onclick=closeSheet;$('#scrim').onclick=closeSheet;
 $('#sAll').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=openLot;cur=AI[b.dataset.id];renderAll();openSheet(l)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(openLot)closeSheet();else if($('#aside').classList.contains('on'))$('#aside').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(openLot)closeSheet();}});
 $('#goLot').addEventListener('change',e=>{const l=e.target.value;if(!l)return;const q=l[0];quad=q;document.querySelectorAll('#qd .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.q===q));openSheet(l);e.target.value=''});
 $('#pFrom').onchange=e=>{st.from=e.target.value;document.querySelectorAll('#pQuick .chip').forEach(b=>b.setAttribute('aria-pressed',false));renderPeriod()};
 $('#pTo').onchange=e=>{st.to=e.target.value;document.querySelectorAll('#pQuick .chip').forEach(b=>b.setAttribute('aria-pressed',false));renderPeriod()};
 $('#pQuick').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setRange(b.dataset.p)});
 $('#bCopy').onclick=async()=>{const t=[`Produção ${brF(st.from)} a ${brF(st.to)} · Levitti Promissão`,...periodRows.map(([a,ls])=>`• ${a.name}: ${ls.length} (${ls.join(', ')})`)].join('\n');try{await navigator.clipboard.writeText(t);toast('Relatório copiado.')}catch(e){modal('Copie o relatório',`<textarea style="min-height:220px" readonly>${esc(t)}</textarea>`,[['Fechar',null]])}};
-$('#bOpenL').onclick=()=>{$('#aside').classList.add('on');$('#q').focus()};$('#bCloseL').onclick=()=>$('#aside').classList.remove('on');
+$('#bOpenL').onclick=()=>$('#aside').showModal();
+$('#bCloseL').onclick=()=>$('#aside').close();
+$('#bReports').onclick=()=>{
+ const overview=$('#overview');
+ overview.open=true;
+ overview.querySelector('summary').focus({preventScroll:true});
+ overview.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+};
+$('#overview').addEventListener('toggle',e=>$('#bReports').setAttribute('aria-expanded',e.target.open));
 $('#bImp').onclick=()=>{if(!canWrite){needAccess();return}$('#fImp').click()};$('#fImp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)doImport(f)};
 $('#bExp').onclick=doExport;
 
 /* ---------- início ---------- */
-$('#goLot').innerHTML='<option value="">Escolha…</option>'+['A','B','C','D'].map(q=>`<optgroup label="Quadra ${q}">`+LOTS.filter(l=>l[0]===q).map(l=>`<option value="${l}">Quadra ${q} · Lote ${l.slice(1)}${PNE.has(l)?' (PNE)':''}</option>`).join('')+'</optgroup>').join('');
-$('#lev').textContent=brF(D.meta.levantamento);$('#sub').textContent=`Residencial Levitti Promissão · 128 unidades · Levantamento: ${brF(D.meta.levantamento)}`;
+$('#goLot').innerHTML='<option value="">Localizar lote</option>'+['A','B','C','D'].map(q=>`<optgroup label="Quadra ${q}">`+LOTS.filter(l=>l[0]===q).map(l=>`<option value="${l}">Quadra ${q} · Lote ${l.slice(1)}${PNE.has(l)?' (PNE)':''}</option>`).join('')+'</optgroup>').join('');
+$('#lev').textContent=brF(D.meta.levantamento);
 rebuild();
 {let best=null,bt=-1;for(const a of ACTS){const p=pace(a);if(p.k!=='ok'&&p.k!=='late'&&p.k!=='stop')continue;const m=Math.max(...E[a.id].filter(isD).map(dn));if(m>bt){bt=m;best=a}}cur=best||ACTS[0]}
 setRange('7');renderAll();
@@ -804,7 +848,7 @@ $('#bAuth').onclick=async()=>{if(!sb){toast('O banco de dados ainda não está c
 <script>/* janelas acompanham o zoom de pinça do celular */(()=>{const vv=window.visualViewport;const o=document.createElement('div');o.id='ovl';document.body.appendChild(o);['scrim','sheet','modal','toast'].forEach(i=>{const e=document.getElementById(i);if(e)o.appendChild(e)});const f=()=>{if(!vv)return;const s=vv.scale||1;if(s<1.01){o.style.width=o.style.height=o.style.transform='';return}o.style.width=vv.width*s+'px';o.style.height=vv.height*s+'px';o.style.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/s)+')'};if(vv){vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}f()})()</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script>(()=>{const tg=()=>{const s=document.querySelector('.stamp'),t=document.getElementById('tabs');return s?s.getBoundingClientRect().bottom+scrollY+(t?parseFloat(getComputedStyle(t).marginTop)||0:0):0};const last=new WeakMap();
-document.addEventListener('scroll',e=>{const el=e.target;if(!el||!el.matches||!el.matches('#list,#mw,#log,#fvList,#fvMw'))return;const y=el.scrollTop,p=last.get(el)||0;last.set(el,y);if(y<=p)return;const a=el.closest('aside');if(a&&getComputedStyle(a).position==='fixed')return;const t=tg();if(t-scrollY>1)scrollTo({top:t,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},{capture:true,passive:true});
+document.addEventListener('scroll',e=>{const el=e.target;if(!el||!el.matches||!el.matches('#list,#mw,#log,#fvList,#fvMw'))return;const y=el.scrollTop,p=last.get(el)||0;last.set(el,y);if(y<=p)return;if(el.closest('.service-picker'))return;const t=tg();if(t-scrollY>1)scrollTo({top:t,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},{capture:true,passive:true});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tabs button[data-t]');if(b&&b.dataset.t!=='gesso')requestAnimationFrame(()=>{const t=tg();if(scrollY>t)scrollTo(0,t)})},true)})();</script>
 <script>(()=>{const ic={prod:'<svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10h-5.5v-6h-5v6z"/></svg>',fvs:'<svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 13l2.5 2.5 4.5-5"/></svg>',gesso:'<svg viewBox="0 0 24 24"><path d="M5 8.5h14l-1.3 11.6a1 1 0 0 1-1 .9H7.3a1 1 0 0 1-1-.9z"/><path d="M8.5 8.5 10 4h4l1.5 4.5M9 13h6"/></svg>',menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'};
 const go=()=>{const t=document.getElementById('tabs'),a=document.querySelector('.stamp .acts');if(!t||!a)return requestAnimationFrame(go);
