@@ -32,7 +32,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
 </head>
 <body>
 
@@ -57,19 +57,16 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
 <header class="band" style="padding-bottom:8px"><div class="wrap">
   <div class="top">
     <div><h1>Estoque de gesso por lote</h1><p>Residencial Levitti Promissão · 4 quadras · 128 lotes · previsto 28 sacos por lote</p></div>
-    <details class="stock-overview">
-     <summary>Indicadores de gesso</summary>
-     <div class="kpis" id="kpis">
+    <div class="kpis" id="kpis">
       <div class="kpi"><b id="kEst">0</b><span>sacos em estoque</span></div>
       <div class="kpi"><b id="kEnt">0</b><span>entregues de 3.584</span></div>
       <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
       <div class="kpi"><b id="kPer">0</b><span>sacos perdidos</span></div>
-      <div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
+<div class="kpi"><b id="kHoje">0</b><span>consumidos hoje</span></div>
       <div class="kpi"><b id="kSem">0</b><span>consumidos na semana</span></div>
       <div class="kpi"><b id="kAnd">0</b><span>casas em andamento</span></div>
       <div class="kpi"><b id="kOk">0</b><span>casas concluídas</span></div>
-     </div>
-    </details>
+    </div>
   </div>
   <div class="authbar"><a href="../" class="voltar">← Produção de campo</a><div id="auth" class="acts"></div></div>
   <div id="note" role="status"></div>
@@ -217,8 +214,6 @@ dialog::backdrop{background:#0008}
   </div>
 </div></section>
 
-<link rel="stylesheet" href="../tema.css">
-<link rel="stylesheet" href="visual.css">
 <script>
 {
 const CAP=28;
