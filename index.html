@@ -208,13 +208,52 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
    <input type="file" id="fImp" accept=".xlsx,.xlsm,.xls" hidden>
   </div>
  </header>
- <section class="kpis" aria-label="Indicadores">
-  <div class="kpi"><b id="k1">–</b><span>Avanço geral da obra</span></div>
-  <div class="kpi"><b id="k2">–</b><span>Serviços concluídos nos últimos 7 dias</span></div>
-  <div class="kpi"><b id="k3">–</b><span id="k3l">Serviços atrasados no cronograma</span></div>
-  <div class="kpi"><b id="k4">–</b><span id="k4l">Término previsto da obra</span></div>
- </section>
  <div class="banner" id="banner" hidden></div>
+
+ <details class="overview" id="overview">
+  <summary>Indicadores e relatórios</summary>
+  <div class="overview-content">
+   <section class="kpis" aria-label="Indicadores">
+    <div class="kpi"><b id="k1">–</b><span>Avanço geral da obra</span></div>
+    <div class="kpi"><b id="k2">–</b><span>Serviços concluídos nos últimos 7 dias</span></div>
+    <div class="kpi"><b id="k3">–</b><span id="k3l">Serviços atrasados no cronograma</span></div>
+    <div class="kpi"><b id="k4">–</b><span id="k4l">Término previsto da obra</span></div>
+   </section>
+   <section class="card sec" aria-label="Atrasos e previsão">
+    <h3>Atrasos e previsão · cronograma Prevision</h3>
+    <div class="fc" id="cSum"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Serviço</th><th class="r">Previsto até hoje</th><th class="r">Realizado</th><th class="r">Saldo (casas)</th><th class="r">Atraso</th><th class="r">Fim no cronograma</th><th class="r">Previsão (cronograma deslocado)</th><th class="r">Desvio</th><th class="r">No ritmo real</th></tr></thead><tbody id="cTab"></tbody></table></div>
+    <p class="hint" id="cNote" style="margin:12px 0 0"></p>
+   </section>
+   <div class="grid2">
+    <section class="card sec" aria-label="Produção por período">
+     <h3>Produção por período</h3>
+     <div class="row">
+      <label>De<input type="date" id="pFrom"></label>
+      <label>Até<input type="date" id="pTo"></label>
+      <div class="chips" id="pQuick">
+       <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
+       <button class="chip" data-p="w" aria-pressed="false">Semana atual</button>
+       <button class="chip" data-p="30" aria-pressed="false">30 dias</button>
+      </div>
+     </div>
+     <p class="hint" id="pAct" style="margin:12px 0 0"></p>
+     <div class="days" id="pDays"></div>
+     <div class="dlab" id="pLab"></div>
+     <div class="row" style="justify-content:space-between;margin-top:18px">
+      <b class="cond" style="font-size:18px">Todos os serviços no período</b>
+      <button class="btn" id="bCopy" type="button">Copiar relatório</button>
+     </div>
+     <table class="stack"><thead><tr><th>Serviço</th><th class="r">Casas</th><th>Lotes</th></tr></thead><tbody id="pTab"></tbody></table>
+    </section>
+    <section class="card sec" aria-label="Últimos lançamentos">
+     <h3>Últimos lançamentos no app</h3>
+     <ul class="log" id="log"></ul>
+    </section>
+   </div>
+   <p class="hint" style="margin-top:18px">Base inicial: planilha “PRODUÇÃO DIÁRIA LEVITTI PROMISSÃO” (aba Serviços Executados), levantamento de <span id="lev"></span>. Mapa: implantação MAPA_OBRA. Os lançamentos feitos aqui ficam salvos para toda a equipe; só quem tem acesso aprovado pode lançar.</p>
+  </div>
+ </details>
 
  <div class="main">
   <aside class="card" id="aside" aria-label="Serviços">
@@ -235,13 +274,18 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
    <div class="bhead">
     <div>
      <button class="btn only-m" id="bOpenL" type="button" style="margin-bottom:10px">Trocar serviço</button>
-     <h2 id="aName">–</h2>
-     <div class="meta" id="aMeta"></div>
+     <h2 id="aName" tabindex="-1">–</h2>
     </div>
     <div class="big" id="aBig">–</div>
    </div>
-   <div class="pace" id="aPace"></div>
-   <div class="cron" id="aCron" hidden></div>
+   <details class="service-details">
+    <summary>Detalhes do serviço</summary>
+    <div class="service-details-content">
+     <div class="meta" id="aMeta"></div>
+     <div class="pace" id="aPace"></div>
+     <div class="cron" id="aCron" hidden></div>
+    </div>
+   </details>
    <div class="tools">
     <div class="chips" id="qd" role="group" aria-label="Quadra">
      <button class="chip" data-q="T" aria-pressed="true">Todas</button>
@@ -276,39 +320,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   </section>
  </div>
 
- <section class="card sec" style="margin-top:16px" aria-label="Atrasos e previsão">
-  <h3>Atrasos e previsão · cronograma Prevision</h3>
-  <div class="fc" id="cSum"></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Serviço</th><th class="r">Previsto até hoje</th><th class="r">Realizado</th><th class="r">Saldo (casas)</th><th class="r">Atraso</th><th class="r">Fim no cronograma</th><th class="r">Previsão (cronograma deslocado)</th><th class="r">Desvio</th><th class="r">No ritmo real</th></tr></thead><tbody id="cTab"></tbody></table></div>
-  <p class="hint" id="cNote" style="margin:12px 0 0"></p>
- </section>
- <div class="grid2">
-  <section class="card sec" aria-label="Produção por período">
-   <h3>Produção por período</h3>
-   <div class="row">
-    <label>De<input type="date" id="pFrom"></label>
-    <label>Até<input type="date" id="pTo"></label>
-    <div class="chips" id="pQuick">
-     <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
-     <button class="chip" data-p="w" aria-pressed="false">Semana atual</button>
-     <button class="chip" data-p="30" aria-pressed="false">30 dias</button>
-    </div>
-   </div>
-   <p class="hint" id="pAct" style="margin:12px 0 0"></p>
-   <div class="days" id="pDays"></div>
-   <div class="dlab" id="pLab"></div>
-   <div class="row" style="justify-content:space-between;margin-top:18px">
-    <b class="cond" style="font-size:18px">Todos os serviços no período</b>
-    <button class="btn" id="bCopy" type="button">Copiar relatório</button>
-   </div>
-   <table class="stack"><thead><tr><th>Serviço</th><th class="r">Casas</th><th>Lotes</th></tr></thead><tbody id="pTab"></tbody></table>
-  </section>
-  <section class="card sec" aria-label="Últimos lançamentos">
-   <h3>Últimos lançamentos no app</h3>
-   <ul class="log" id="log"></ul>
-  </section>
- </div>
- <p class="hint" style="margin-top:18px">Base inicial: planilha “PRODUÇÃO DIÁRIA LEVITTI PROMISSÃO” (aba Serviços Executados), levantamento de <span id="lev"></span>. Mapa: implantação MAPA_OBRA. Os lançamentos feitos aqui ficam salvos para toda a equipe; só quem tem acesso aprovado pode lançar.</p>
+
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -574,7 +586,7 @@ let FV=null,fcur=0,fquad='T',ftab='prod';
 const fok=c=>c==='4'||c==='7'||c==='8';
 function fcount(f,q){const c={};for(let i=0;i<LOTS.length;i++){if(q&&q!=='T'&&LOTS[i][0]!==q)continue;const k=f.s[i]||'0';c[k]=(c[k]||0)+1}return c}
 function setTab(t){ftab=t;document.querySelectorAll('#tabs [role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
- const prod=t==='prod';['.wrap>.kpis','.wrap>.main','.wrap>.grid2'].forEach(s=>{const e=$(s);if(e)e.hidden=!prod});const at=document.querySelector('section[aria-label="Atrasos e previsão"]');if(at)at.hidden=!prod;
+ const prod=t==='prod';$('#overview').hidden=!prod;$('.wrap>.main').hidden=!prod;
  $('#fvsView').hidden=t!=='fvs';if(prod&&cur)renderMap();if(t==='fvs')renderFvs();window.gessoTab&&gessoTab(t==='gesso');try{localStorage.setItem('lvTab',t)}catch(e){}}
 function renderFvs(){const v=$('#fvsView');if(!FV){v.querySelector('#fvList').innerHTML='<p class="empty" style="padding:10px">Carregando conferências…</p>';return}
  const f=FV.fvs[fcur];
@@ -606,14 +618,14 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  tabs.innerHTML='<button type="button" role="tab" data-t="prod" aria-selected="true">Produção</button><button type="button" role="tab" data-t="fvs" aria-selected="false">Conferências (FVS)</button><button type="button" role="tab" data-t="gesso" aria-selected="false">Gesso</button>';
  $('.stamp').after(tabs);
  const gv=document.createElement('div');gv.id='gessoView';gv.hidden=true;$('#tabs').after(gv);const fitG=sc=>{const f=gv.querySelector('iframe');if(!f||gv.hidden)return;try{const d=f.contentDocument;if(d&&d.body&&f.contentWindow.location.href!=='about:blank'){const h=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);if(h>80&&Math.abs(h-f.offsetHeight)>1)f.style.height=h+'px';const r=f.getBoundingClientRect(),tabs=$('#tabs'),nav=tabs.getBoundingClientRect(),bottom=getComputedStyle(tabs).position==='fixed',top=Math.max(r.top,bottom?0:nav.bottom),bot=Math.min(bottom?nav.top:innerHeight,r.bottom);d.documentElement.style.setProperty('--vt',Math.max(0,top-r.top)+'px');d.documentElement.style.setProperty('--vh',Math.max(220,bot-top)+'px')}}catch(e){}if(sc){const tabs=$('#tabs'),offset=getComputedStyle(tabs).position==='fixed'?0:tabs.offsetHeight+20;const y=gv.getBoundingClientRect().top+scrollY;scrollTo(0,Math.max(0,y-offset))}};addEventListener('resize',()=>fitG(false));addEventListener('scroll',()=>fitG(false),{passive:true});
- window.gessoTab=on=>{gv.hidden=!on;document.documentElement.classList.toggle('gon',on);{const ft=[...document.querySelectorAll('.wrap>p.hint')].pop();if(ft)ft.hidden=on}if(on&&!gv.firstChild){gv.innerHTML='<iframe src="gesso/?embed=1" title="Controle de gesso" scrolling="no" style="display:block;width:100%;height:900px;border:0;margin-top:8px;overflow:hidden"></iframe>';const f=gv.firstChild;const hk=()=>{try{const w=f.contentWindow,d=f.contentDocument;if(!w||w.__hk||w.location.href==='about:blank'||d.readyState==='loading'||!d.body)return;w.__hk=1;new ResizeObserver(()=>fitG(false)).observe(d.body);fitG(false)}catch(e){}};f.addEventListener('load',()=>{hk();fitG(false)});const iv=setInterval(()=>{hk();try{if(f.contentWindow.__hk)clearInterval(iv)}catch(e){}},300)}if(on)requestAnimationFrame(()=>fitG(true))};
+ window.gessoTab=on=>{gv.hidden=!on;document.documentElement.classList.toggle('gon',on);if(on&&!gv.firstChild){gv.innerHTML='<iframe src="gesso/?embed=1" title="Controle de gesso" scrolling="no" style="display:block;width:100%;height:900px;border:0;margin-top:8px;overflow:hidden"></iframe>';const f=gv.firstChild;const hk=()=>{try{const w=f.contentWindow,d=f.contentDocument;if(!w||w.__hk||w.location.href==='about:blank'||d.readyState==='loading'||!d.body)return;w.__hk=1;new ResizeObserver(()=>fitG(false)).observe(d.body);fitG(false)}catch(e){}};f.addEventListener('load',()=>{hk();fitG(false)});const iv=setInterval(()=>{hk();try{if(f.contentWindow.__hk)clearInterval(iv)}catch(e){}},300)}if(on)requestAnimationFrame(()=>fitG(true))};
  const v=document.createElement('div');v.id='fvsView';v.hidden=true;
  v.innerHTML=`<div class="main"><aside class="card" id="fvAside" aria-label="FVS"><div class="ahead"><h2>FVS <span class="hint" id="fvN"></span><button class="btn only-m" id="fvClose" type="button">Fechar</button></h2><p class="hint" style="margin:0">Situação das fichas no Construpoint, casa a casa.</p></div><div class="list" id="fvList"></div></aside>
  <section class="card board idle" id="fvBoard" aria-label="Mapa de conferências"><div class="idle-msg"><div class="idle-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M8.5 13l2.5 2.5 4.5-5"/></svg></div><h2>Escolha uma FVS</h2><p>Selecione uma FVS na lista para ver no mapa a situação das fichas casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('fvAside').classList.add('on')">Escolher FVS</button></div><div class="bhead"><div><button class="btn only-m" id="fvOpen" type="button" style="margin-bottom:10px">Trocar FVS</button><h2 id="fvName">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
  <div class="tools"><div class="chips" id="fvQd" role="group" aria-label="Quadra"><button class="chip" data-q="T" aria-pressed="true">Todas</button><button class="chip" data-q="A" aria-pressed="false">Quadra A</button><button class="chip" data-q="B" aria-pressed="false">Quadra B</button><button class="chip" data-q="C" aria-pressed="false">Quadra C</button><button class="chip" data-q="D" aria-pressed="false">Quadra D</button></div></div>
  <div class="mapwrap" id="fvMw"><svg id="fvMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa de conferências"></svg></div>
  <div class="legend" id="fvLeg"></div><p class="hint" style="margin:10px 0 0">Toque em um lote para ver todas as FVS daquela casa.</p><p class="hint" id="fvSrc" style="margin:6px 0 0"></p></section></div>`;
- $('.kpis').before(v);
+ $('#overview').before(v);
  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
  $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;fchosen=true;$('#fvBoard').classList.remove('idle');renderFvs();$('#fvAside').classList.remove('on')});
  $('#fvQd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fquad=b.dataset.q;document.querySelectorAll('#fvQd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderFvs()});
@@ -641,7 +653,14 @@ $('#q').addEventListener('input',e=>{qtxt=norm(e.target.value);if(qtxt&&filt!=='
 $('#qd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;quad=b.dataset.q;document.querySelectorAll('#qd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderMap()});
 $('#zIn').onclick=()=>{zoom=Math.min(4,zoom*1.5);renderMap()};$('#zOut').onclick=()=>{zoom=Math.max(1,zoom/1.5);renderMap()};
 $('#bLate').onclick=()=>{showLate=!showLate;$('#bLate').setAttribute('aria-pressed',showLate);renderMap()};
-$('#cTab').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r){select(r.dataset.id);$('.board').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}});
+$('#cTab').addEventListener('click',e=>{
+ const row=e.target.closest('tr[data-id]');
+ if(!row)return;
+ $('#overview').open=false;
+ select(row.dataset.id);
+ $('#aName').focus({preventScroll:true});
+ $('#pBoard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+});
 $('#bMulti').onclick=()=>{if(!canWrite){needAccess();return}setMulti(!multi)};
 const lotAct=l=>{if(multi){picked.has(l)?picked.delete(l):picked.add(l);updMulti();renderMap()}else openSheet(l)};
 $('#map').addEventListener('click',e=>{const g=e.target.closest('.lot');if(g)lotAct(g.dataset.l)});
