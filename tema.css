@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef3f7, #0c1522);
+  --panel: light-dark(#fff, #142132);
+  --ink: light-dark(#182b40, #eaf1f7);
+  --mute: light-dark(#4e6377, #a7bbc9);
+  --line: light-dark(#d4dfe8, #314457);
+  --chip: light-dark(#eff4f8, #1c2d40);
+  --acc: light-dark(#08746a, #6ee3cb);
+  --onacc: light-dark(#fff, #0c2824);
+  --focus: light-dark(#146fa8, #82caf0);
+  --accent-soft: color-mix(in srgb, var(--acc) 12%, var(--panel));
+  --elevation: 0 1px 2px rgb(10 28 45 / .05), 0 10px 30px -22px rgb(10 28 45 / .35);
+  --overlay-shadow: 0 16px 48px rgb(5 18 31 / .22);
+  --radius: 18px;
+  --type: "DM Sans", system-ui, sans-serif;
+  --motion: 180ms cubic-bezier(.2, .75, .3, 1);
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 8px; }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; translate: 24px 0; }
+}
