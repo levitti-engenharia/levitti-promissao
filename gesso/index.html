@@ -66,7 +66,10 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
     <div><h1 id="tituloMaterial">Estoque de gesso por lote</h1><p id="resumoMaterial">Residencial Levitti Promissão · 4 quadras · 128 lotes · previsto 28 sacos por lote</p></div>
     <div class="kpis" id="kpis">
       <div class="kpi"><b id="kEst">0</b><span id="kEstL">sacos em estoque</span></div>
-      <div class="kpi"><b id="kEnt">0</b><span id="kEntL">entregues de 3.584</span></div>
+      <div class="kpi">
+        <b id="kEnt">–</b><span id="kEntL">entregues na obra de 3.584 previstos</span>
+        <button id="abrirEntregasObra" type="button" aria-haspopup="dialog">Entregas da obra</button>
+      </div>
       <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
       <div class="kpi"><b id="kPer">0</b><span id="kPerL">sacos perdidos</span></div>
 <div class="kpi"><b id="kHoje">0</b><span id="kHojeL">consumidos hoje</span></div>
@@ -122,8 +125,8 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
     <h3 style="font-size:22px">Lançar em <span id="bulkN">0</span> lotes selecionados</h3>
     <p style="margin:4px 0 12px;color:var(--mute)" id="bulkList">Toque nos lotes do mapa para selecionar.</p>
     <div class="grid">
-      <label>Tipo<select id="bTipo"><option value="entrada">Entrega</option><option value="previsao" id="bPrevOpt" hidden>Consumo previsto</option><option value="estoque">Estoque contado (calcula o consumo)</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
-      <label><span id="bQtdL">Quantidade entregue por lote (sacos)</span><input id="bQtd" type="number" min="0.01" step="any" inputmode="decimal"></label>
+      <label>Tipo<select id="bTipo"><option value="entrada">Entrada (entrega)</option><option value="previsao" id="bPrevOpt" hidden>Consumo previsto</option><option value="estoque">Estoque contado (calcula o consumo)</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
+      <label><span id="bQtdL">Sacos por lote</span><input id="bQtd" type="number" min="0.01" step="any" value="28" inputmode="decimal"></label>
       <label>Data<input id="bData" type="date"></label>
       <label>Observação<input id="bObs" placeholder="Ex.: NF 1234, caminhão 2"></label>
       <button class="pri" type="submit">Lançar</button>
@@ -153,6 +156,11 @@ dialog::backdrop{background:#0008}
 #sts button[data-s=nao][aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .del{min-height:36px;padding:0 10px;font-size:13px;color:var(--red)}
 .filtro-dia{max-width:270px;margin:0 0 8px}
+#abrirEntregasObra{display:block;margin-top:8px;min-height:40px;padding:0 10px;font-size:14px}
+#formEntregaObra{margin:8px 0 14px}
+#ajudaEntregaObra,#msgEntregaObra,#vazioEntregasObra{margin:6px 0;color:var(--mute);font-size:14px}
+#msgEntregaObra.err{color:var(--red)}
+#historicoEntregasObra{margin-top:12px}
 .tg{font-weight:600}.tg.entrada{color:var(--grn)}.tg.consumo{color:var(--blue)}.tg.saida{color:var(--org)}.tg.perda{color:var(--red)}
 @media(max-width:600px){dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -161,23 +169,12 @@ dialog::backdrop{background:#0008}
   <div class="db">
     <div class="nums">
       <div><b id="nEst">0</b><span>em estoque</span></div>
-      <div><b id="nEnt">0</b><span>total recebido</span></div>
+      <div><b id="nEnt">0</b><span>entrada</span></div>
       <div><b id="nCon">0</b><span>consumo</span></div>
       <div><b id="nSai">0</b><span>saída</span></div>
     </div>
     <div class="meter" id="meter" title="Entregue em relação aos 28 previstos"></div>
     <p style="font-size:13px;color:var(--mute);margin:6px 0 0" id="mTxt"></p>
-    <form id="fm" autocomplete="off">
-      <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrega</button><button type="button" data-t="estoque" aria-pressed="false">Contagem de estoque</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
-      <div class="grid">
-        <label><span id="fQtdL">Quantidade entregue (sacos)</span><input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
-        <label>Data<input id="fData" type="date" required></label>
-        <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução)</option></select></label>
-        <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
-        <button class="pri" type="submit" id="fBtn">Registrar entrega</button>
-      </div>
-      <p id="fCalc" style="margin:8px 0 0;font-size:14px;color:var(--mute)" hidden></p><p class="err" id="fErr" role="status"></p>
-    </form>
     <form id="formPrevisao" hidden>
       <label><span id="rotuloPrevisao">Consumo previsto</span>
         <input id="qPrevisao" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" placeholder="Sem previsão" required>
@@ -188,11 +185,52 @@ dialog::backdrop{background:#0008}
     <div class="sitbox"><h3 style="font-size:20px">Situação da casa</h3>
       <div class="tipos" id="sts" style="margin:8px 0 4px"><button type="button" data-s="nao" aria-pressed="false">Não iniciada</button><button type="button" data-s="andamento" aria-pressed="false">Em andamento</button><button type="button" data-s="concluida" aria-pressed="false">Concluída</button></div>
       <p id="stInfo" style="font-size:14px;color:var(--mute);margin:4px 0 0"></p><div id="perBox" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><h3 id="pTitulo" style="font-size:20px">Perda de sacos</h3><p id="pAjuda" style="font-size:14px;color:var(--mute);margin:2px 0 8px">Sacos que empedraram, rasgaram ou molharam e não podem mais ser usados. Saem do estoque do lote e não contam como consumo.</p><div class="grid"><label><span id="pQtdL">Sacos perdidos</span><input id="pQtd" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Motivo<select id="pMot"><option>Empedrou</option><option>Saco rasgado</option><option>Molhou</option><option>Outro</option></select></label><button type="button" id="pBtn">Lançar perda</button></div><p id="pInfo" style="font-size:14px;color:var(--mute);margin:6px 0 0"></p><p class="err" id="pErr"></p></div></div>
+    <form id="fm" autocomplete="off">
+      <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrada</button><button type="button" data-t="estoque" aria-pressed="false">Estoque</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
+      <div class="grid">
+        <label><span id="fQtdL">Sacos</span><input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
+        <label>Data<input id="fData" type="date" required></label>
+        <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução)</option></select></label>
+        <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
+        <button class="pri" type="submit" id="fBtn">Lançar entrada</button>
+      </div>
+      <p id="fCalc" style="margin:8px 0 0;font-size:14px;color:var(--mute)" hidden></p><p class="err" id="fErr"></p>
+    </form>
     <h3 style="font-size:22px;margin:8px 0 6px">Histórico do lote</h3>
     <label class="filtro-dia" for="histDia">Dia dos lançamentos do lote</label>
     <select class="filtro-dia" id="histDia" aria-controls="hist" disabled><option value="recente">Dia mais recente</option></select>
     <table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="n">Sacos</th><th class="n">Saldo</th><th>Obs.</th><th>Por</th><th></th></tr></thead><tbody id="hist"></tbody></table>
     <p id="histVazio" style="color:var(--mute)">Nenhum lançamento ainda.</p>
+  </div>
+</dialog>
+
+<dialog id="dlgEntregasObra" aria-labelledby="tituloEntregasObra">
+  <div class="dh">
+    <div><h2 id="tituloEntregasObra">Entregas da obra</h2><span id="materialEntregasObra"></span></div>
+    <button type="button" id="fecharEntregasObra">Fechar</button>
+  </div>
+  <div class="db">
+    <form id="formEntregaObra" hidden>
+      <div class="grid">
+        <label>Tipo<select id="tipoEntregaObra"><option value="entrega">Nova entrega</option><option value="anterior">Total anterior</option></select></label>
+        <label><span id="rotuloQtdEntregasObra">Quantidade entregue</span>
+          <input id="qtdEntregaObra" type="number" min="0.01" max="99999999.99" step="0.01" inputmode="decimal" required>
+        </label>
+        <label><span id="rotuloDataEntregasObra">Data da entrega</span><input id="dataEntregaObra" type="date" required></label>
+        <label style="grid-column:1/-1">Observação <input id="obsEntregaObra" maxlength="300"></label>
+      </div>
+      <p id="ajudaEntregaObra" hidden>Informe o acumulado conferido antes de começar a registrar as entregas aqui.</p>
+      <div class="acts" style="margin-top:8px">
+        <button class="pri" type="submit" id="salvarEntregaObra">Registrar entrega na obra</button>
+        <button type="button" id="cancelarEdicaoEntregaObra" hidden>Cancelar edição</button>
+      </div>
+    </form>
+    <p id="msgEntregaObra" role="status"></p>
+    <section id="historicoEntregasObra" hidden aria-label="Entregas registradas">
+      <h3 style="font-size:20px">Entregas registradas</h3>
+      <table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="n" id="unidadeEntregasObra"></th><th>Obs.</th><th></th></tr></thead><tbody id="listaEntregasObra"></tbody></table>
+      <p id="vazioEntregasObra">Nenhuma entrega registrada para este material.</p>
+    </section>
   </div>
 </dialog>
 
@@ -249,6 +287,8 @@ const ehGesso = material === 'gesso';
 const tabelas = ehGesso ? {movs:'gesso_movs',status:'gesso_status'} :
   {movs:'materiais_movs',status:'materiais_status',previsoes:'materiais_previsoes'};
 const chaveCache = ehGesso ? 'gs_cache' : 'estoque_cache_'+material;
+const cacheTotalEntregasObra = chaveCache+'_total_entregas';
+let totalEntregasObra = null;
 let previsoes = {}, estoqueCarregado = ehGesso, erroCarregamento = '';
 // ---- geometria do mapa (viewBox 1300x560), lida da planta ----
 const W=32,H=100,LOTS=[];
@@ -342,13 +382,13 @@ function drawMap(){
 }
 
 function drawKpis(){
-  let est=0,ent=0;for(const k in stats){est+=stats[k].est;ent+=stats[k].ent}
+  let est=0;for(const k in stats)est+=stats[k].est;
   const h=hoje(),seg=segunda();let ch=0,cs=0;
   for(const m of movs)if(m.tipo==='consumo'){if(m.data===h)ch+=+m.qtd;if(m.data>=seg&&m.data<=h)cs+=+m.qtd}
   let na=0,nk=0;for(const k of KEYS){const t=stOf(k);if(t==='andamento')na++;else if(t==='concluida')nk++}$('kAnd').textContent=na;$('kOk').textContent=nk+'/128';
   {let ct=0;for(const k in stats)ct+=stats[k].con;ct=Math.round(ct*100)/100;const pv=r2(KEYS.reduce((total,k)=>total+previstoLote(k),0));$('kTot').textContent=fmt(ct);
    $('kTotS').textContent=ehGesso?'consumidos no total · '+(ct/pv*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% de '+fmt(pv):unidadeMaterial+' consumidos no total';
-   if(!ehGesso){$('kPlan').textContent=pv?fmt(pv):'–';$('kPlanL').textContent=unidadeMaterial+' previstos em '+KEYS.filter(k=>previstoLote(k)>0).length+' lotes'}}{let pt=0;for(const k in stats)pt+=stats[k].per;$('kPer').textContent=fmt(Math.round(pt*100)/100)}$('kEst').textContent=fmt(est);$('kEnt').textContent=fmt(ent);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
+   if(!ehGesso){$('kPlan').textContent=pv?fmt(pv):'–';$('kPlanL').textContent=unidadeMaterial+' previstos em '+KEYS.filter(k=>previstoLote(k)>0).length+' lotes'}}{let pt=0;for(const k in stats)pt+=stats[k].per;$('kPer').textContent=fmt(Math.round(pt*100)/100)}$('kEst').textContent=fmt(est);$('kEnt').textContent=totalEntregasObra===null?'–':fmt(totalEntregasObra);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
 }
 
 function drawQuadras(){
@@ -457,7 +497,7 @@ let recarregando=null,deNovo=false;
 function usarCache(){try{const c=JSON.parse(localStorage.getItem(chaveCache)||'null');if(!c)return 0;movs=c.m.map(linhaMov).filter(x=>KEYS.includes(x.lote));const o={};c.st.forEach(r=>{if(KEYS.includes(r.lote)&&SNOME[r.s])o[r.lote]={s:r.s,data:r.data,por:r.u,em:r.t}});sts=o;carregarPrevisoes(c.pv||[]);render();return c.at}catch(e){return 0}}
 const fdtG=at=>new Date(at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function notaOff(at){nota('Sem internet · mostrando os dados salvos no aparelho'+(at?' ('+fdtG(at)+')':'')+'. Para lançar em '+nomeMaterial+', aguarde a conexão voltar.')}
-addEventListener('online',()=>{if(sb)recarregar()});
+addEventListener('online',()=>{if(sb){recarregar();lerTotalEntregasObra()}});
 async function recarregar(){
   if(recarregando){deNovo=true;return recarregando}
   recarregando=(async()=>{
@@ -539,22 +579,10 @@ function abrir(k,diaInicial='recente'){
   if(!stats[k])return;aberto=k;
   $('fErr').textContent='';$('pErr').textContent='';$('erroPrevisao').textContent='';$('pQtd').value='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
   $('fDest').innerHTML='<option value="">Não transferir (devolução)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
-  setTipo('entrada');drawLote(diaInicial);
+  setTipo(stats[k].est>0?'estoque':'entrada');drawLote(diaInicial);
   if(!$('dlg').open)$('dlg').showModal();
 }
-function setTipo(t){
-  const campo=$('fQtd');
-  if(tipo!==t){campo.value='';$('fErr').textContent=''}
-  tipo=t;
-  const entrega=t==='entrada',contagem=t==='estoque';
-  $('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
-  $('lDest').hidden=t!=='saida';
-  $('fBtn').textContent=entrega?'Registrar entrega':contagem?'Lançar contagem':'Lançar saída';
-  const rotulo=entrega?'Quantidade entregue':contagem?'Quantidade contada':'Quantidade de saída';
-  $('fQtdL').textContent=`${rotulo} (${unidadeMaterial})`;
-  campo.min=contagem?'0':'0.01';
-  prevCalc();
-}
+function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent=t==='estoque'?'Lançar contagem':'Lançar '+NOME[t].toLowerCase();$('fQtdL').textContent=t==='estoque'?`Quantidade no lote (${unidadeMaterial})`:`Quantidade (${unidadeMaterial})`;$('fQtd').min=t==='estoque'?'0':'0.01';prevCalc();if(t==='entrada'&&!$('fQtd').value&&aberto){const f=r2(previstoLote(aberto)-stats[aberto].ent);if(f>0)$('fQtd').placeholder=f+' faltando'}else $('fQtd').placeholder=''}
 $('tipos').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)});
 $('dClose').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('close',()=>{aberto=null});
@@ -564,7 +592,7 @@ function prevCalc(){const p=$('fCalc');if(tipo!=='estoque'||!aberto){p.hidden=tr
 $('fQtd').addEventListener('input',prevCalc);$('fData').addEventListener('input',prevCalc);
 $('fm').addEventListener('submit',async e=>{
   e.preventDefault();if(tipo==='estoque'){const v=$('fQtd').value,d=$('fData').value,k=aberto;if(v===''||!(numQ(v)>=0))return $('fErr').textContent='Informe quanto material há no lote.';if(!d)return $('fErr').textContent='Informe a data.';const r=consumoContagem(k,numQ(v),d,$('fObs').value.trim().slice(0,200));if(r.erro)return $('fErr').textContent='Não lançado: '+r.erro;if(!r.mov)return $('fErr').textContent='Nenhum consumo: a contagem bate com o saldo do lote.';$('fBtn').disabled=true;$('fErr').textContent='';try{await lancar([r.mov]);$('fQtd').value='';$('fObs').value='';prevCalc()}catch(er){$('fErr').textContent=er.message}$('fBtn').disabled=false;return}const q=Math.round(parseFloat(String($('fQtd').value).replace(',','.'))*100)/100,d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
-  if(!(q>0))return $('fErr').textContent='Informe a quantidade de material.';
+  if(!(q>0))return $('fErr').textContent='Informe a quantidade de sacos.';
   if(!d)return $('fErr').textContent='Informe a data.';
   if(tipo!=='entrada'&&q>stats[k].est)return $('fErr').textContent=`Estoque insuficiente: o lote tem ${fmt(stats[k].est)} ${unidadeMaterial}.`;
   const lista=[{lote:k,tipo,qtd:q,data:d,obs}];
@@ -586,9 +614,7 @@ $('sts').addEventListener('click',async e=>{const b=e.target.closest('button');i
 $('modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.m;$('modo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('legEst').hidden=modo!=='est';$('legObra').hidden=modo!=='obra';drawMap()});
 $('bTipo').addEventListener('change',()=>{
   const tipo=$('bTipo').value,st=tipo.startsWith('st:'),plan=tipo==='previsao';
-  const rotulo=plan?'Consumo previsto':tipo==='estoque'?'Quantidade contada':'Quantidade entregue';
-  $('bQtdL').textContent=`${rotulo} por lote (${unidadeMaterial})`;
-  $('bQtd').value='';
+  $('bQtdL').textContent=plan?`Consumo previsto por lote (${unidadeMaterial})`:tipo==='estoque'?`Quantidade contada por lote (${unidadeMaterial})`:`Quantidade por lote (${unidadeMaterial})`;
   $('bQtd').min=plan||tipo==='estoque'?'0':'0.01';
   $('bQtd').closest('label').hidden=st;
   $('bData').closest('label').hidden=plan;
@@ -735,13 +761,14 @@ function configurarMaterial(){
   $('tituloMaterial').textContent='Estoque de '+nomeMaterial.toLowerCase()+' por lote';
   $('resumoMaterial').textContent='Residencial Levitti Promissão · 128 lotes · '+unidadeMaterial;
   $('kEstL').textContent=unidadeMaterial+' em estoque';
-  $('kEntL').textContent=unidadeMaterial+' recebidos';
+  $('kEntL').textContent=unidadeMaterial+' entregues na obra';
   $('kPerL').textContent=unidadeMaterial+' perdidos';
   $('kHojeL').textContent=unidadeMaterial+' consumidos hoje';
   $('kSemL').textContent=unidadeMaterial+' consumidos na semana';
   $('kPlanCard').hidden=false;
   $('bPrevOpt').hidden=false;
-  $('bQtdL').textContent='Quantidade entregue por lote ('+unidadeMaterial+')';
+  $('bQtdL').textContent='Quantidade por lote ('+unidadeMaterial+')';
+  $('bQtd').value='';
   $('formPrevisao').hidden=false;
   $('rotuloPrevisao').textContent='Consumo previsto ('+unidadeMaterial+')';
   $('pTitulo').textContent='Perda de material';
@@ -754,6 +781,123 @@ function configurarMaterial(){
   for(const corpo of ['hist','ult'])$(corpo).closest('table').tHead.querySelector('th.n').textContent=unidadeMaterial;
 }
 
+// ---- entregas para a obra inteira ----
+let entregasObra=[], entregaEmEdicao=null, idNovaEntrega=null, leituraTotal=0;
+try{totalEntregasObra=JSON.parse(localStorage.getItem(cacheTotalEntregasObra)??'null')}catch(_){}
+
+async function lerTotalEntregasObra(){
+  const leitura=++leituraTotal;
+  try{
+    const {data,error}=await sb.from('entregas_obra_totais').select('qtd').eq('material',material).maybeSingle();
+    if(error||leitura!==leituraTotal)return false;
+    totalEntregasObra=data===null?null:+data.qtd;
+    $('kEnt').textContent=totalEntregasObra===null?'–':fmt(totalEntregasObra);
+    try{localStorage.setItem(cacheTotalEntregasObra,JSON.stringify(totalEntregasObra))}catch(_){}
+    return true;
+  }catch(_){return false}
+}
+function mensagemEntregaObra(texto,erro=false){
+  $('msgEntregaObra').textContent=texto;
+  $('msgEntregaObra').classList.toggle('err',erro);
+}
+function atualizarTipoEntregaObra(){
+  const anterior=$('tipoEntregaObra').value==='anterior';
+  $('rotuloQtdEntregasObra').textContent=(anterior?'Total anterior':'Quantidade entregue')+' ('+unidadeMaterial+')';
+  $('rotuloDataEntregasObra').textContent=anterior?'Data de referência':'Data da entrega';
+  $('ajudaEntregaObra').hidden=!anterior;
+  $('salvarEntregaObra').textContent=entregaEmEdicao?'Salvar correção':anterior?'Registrar total anterior':'Registrar entrega na obra';
+}
+function prepararEntregaObra(registro=null){
+  entregaEmEdicao=registro;
+  idNovaEntrega=null;
+  $('formEntregaObra').reset();
+  $('tipoEntregaObra').disabled=!!registro;
+  $('tipoEntregaObra').value=registro?.tipo||'entrega';
+  $('qtdEntregaObra').value=registro?.qtd??'';
+  $('dataEntregaObra').value=registro?.data||hoje();
+  $('obsEntregaObra').value=registro?.obs||'';
+  $('cancelarEdicaoEntregaObra').hidden=!registro;
+  atualizarTipoEntregaObra();
+}
+async function listarEntregasObra(){
+  const {data,error}=await sb.from('entregas_obra').select('id,tipo,qtd,data,obs')
+    .eq('material',material).order('tipo').order('data',{ascending:false})
+    .order('criado_em',{ascending:false}).limit(31);
+  if(error)throw error;
+  entregasObra=data||[];
+  $('historicoEntregasObra').hidden=false;
+  $('vazioEntregasObra').hidden=entregasObra.length>0;
+  $('listaEntregasObra').innerHTML=entregasObra.map(e=>`<tr><td>${br(e.data)}</td><td>${e.tipo==='anterior'?'Total anterior':'Entrega'}</td><td class="n">${fmt(+e.qtd)}</td><td>${esc(e.obs)}</td><td><button type="button" data-editar-entrega="${esc(e.id)}">Editar</button></td></tr>`).join('');
+}
+
+$('abrirEntregasObra').addEventListener('click',async()=>{
+  prepararEntregaObra();
+  $('materialEntregasObra').textContent=nomeMaterial+' · Obra inteira';
+  $('unidadeEntregasObra').textContent=unidadeMaterial;
+  $('formEntregaObra').hidden=true;
+  $('historicoEntregasObra').hidden=true;
+  $('dlgEntregasObra').showModal();
+  if(!sb){mensagemEntregaObra('Aguarde a conexão para consultar ou registrar entregas.',true);return}
+  if(!podeEscrever){
+    mensagemEntregaObra(uid?'Uma conta aprovada pode consultar e registrar entregas.':'Entre com uma conta aprovada para consultar e registrar entregas.');
+    return;
+  }
+  mensagemEntregaObra('Carregando entregas…');
+  try{await listarEntregasObra();$('formEntregaObra').hidden=false;mensagemEntregaObra('')}
+  catch(e){mensagemEntregaObra(trad(e),true)}
+});
+$('fecharEntregasObra').addEventListener('click',()=>$('dlgEntregasObra').close());
+$('tipoEntregaObra').addEventListener('change',atualizarTipoEntregaObra);
+$('cancelarEdicaoEntregaObra').addEventListener('click',()=>{prepararEntregaObra();mensagemEntregaObra('')});
+$('listaEntregasObra').addEventListener('click',e=>{
+  const botao=e.target.closest('[data-editar-entrega]');
+  if(!botao||$('salvarEntregaObra').disabled)return;
+  const registro=entregasObra.find(x=>x.id===botao.dataset.editarEntrega);
+  if(registro){prepararEntregaObra(registro);mensagemEntregaObra('');$('qtdEntregaObra').focus()}
+});
+$('formEntregaObra').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!podeEscrever)return;
+  const botao=$('salvarEntregaObra');
+  if(botao.disabled)return;
+  const tipo=$('tipoEntregaObra').value,registro=entregaEmEdicao;
+  const valores={qtd:numQ($('qtdEntregaObra').value),data:$('dataEntregaObra').value,obs:$('obsEntregaObra').value.trim()||null};
+  botao.disabled=true;
+  mensagemEntregaObra('');
+  try{
+    if(!registro)idNovaEntrega??=crypto.randomUUID();
+    const consulta=registro
+      ?sb.from('entregas_obra').update(valores).eq('material',material).eq('id',registro.id)
+      :sb.from('entregas_obra').insert({...valores,id:idNovaEntrega,material,tipo});
+    const {error}=await consulta.select('id').single();
+    if(error)throw error;
+    prepararEntregaObra();
+    const [total,historico]=await Promise.allSettled([lerTotalEntregasObra(),listarEntregasObra()]);
+    mensagemEntregaObra(total.value&&historico.status==='fulfilled'?'Registro salvo.':'Registro salvo. Reabra o painel para atualizar a consulta.');
+  }catch(error){
+    const duplicada=error.code==='23505';
+    if(duplicada&&!registro){
+      // A confirmação pode ter se perdido depois de a entrega já ter sido salva.
+      try{
+        const {data}=await sb.from('entregas_obra').select('id,tipo,qtd,data,obs').eq('material',material).eq('id',idNovaEntrega).maybeSingle();
+        if(data){
+          const corresponde=data.tipo===tipo&&+data.qtd===valores.qtd&&data.data===valores.data&&data.obs===valores.obs;
+          prepararEntregaObra(corresponde?null:data);
+          if(!corresponde){
+            $('qtdEntregaObra').value=valores.qtd;
+            $('dataEntregaObra').value=valores.data;
+            $('obsEntregaObra').value=valores.obs||'';
+          }
+          await Promise.allSettled([lerTotalEntregasObra(),listarEntregasObra()]);
+          mensagemEntregaObra(corresponde?'Registro salvo.':'A primeira versão já foi salva. Confira os valores e use Salvar correção.');
+          return;
+        }
+      }catch(_){}
+    }
+    mensagemEntregaObra(duplicada&&tipo==='anterior'?'O total anterior já foi registrado. Use Editar para corrigir o valor.':trad(error),true);
+  }finally{botao.disabled=false}
+});
+
 // ---- início ----
 configurarMaterial();
 render();const gsAt=usarCache();
@@ -764,12 +908,13 @@ render();const gsAt=usarCache();
   catch(e){clearTimeout(tm);if(gsAt){notaOff(gsAt);return}nota('Não consegui conectar ao banco de dados. Verifique a internet e recarregue a página.');return}
   await atualizarUsuario();
   sb.auth.onAuthStateChange(()=>{setTimeout(atualizarUsuario,0)});addEventListener('storage',e=>{if(e.key&&e.key.indexOf('auth-token')>=0)atualizarUsuario()});
-  await recarregar();clearTimeout(tm);
+  await Promise.all([recarregar(),lerTotalEntregasObra()]);clearTimeout(tm);
   let t=null;const agendar=()=>{clearTimeout(t);t=setTimeout(recarregar,400)};
   const canal=sb.channel('estoque-'+material);
+  canal.on('postgres_changes',{event:'*',schema:'public',table:'entregas_obra_totais',filter:'material=eq.'+material},lerTotalEntregasObra);
   for(const table of Object.values(tabelas))canal.on('postgres_changes',{event:'*',schema:'public',table},agendar);
   canal.subscribe();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)recarregar()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){recarregar();lerTotalEntregasObra()}});
 })();
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}));
