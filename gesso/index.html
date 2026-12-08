@@ -144,6 +144,7 @@ dialog::backdrop{background:#0008}
 #sts button[data-s=concluida][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 #sts button[data-s=nao][aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .del{min-height:36px;padding:0 10px;font-size:13px;color:var(--red)}
+.filtro-dia{max-width:270px;margin:0 0 8px}
 .tg{font-weight:600}.tg.entrada{color:var(--grn)}.tg.consumo{color:var(--blue)}.tg.saida{color:var(--org)}.tg.perda{color:var(--red)}
 @media(max-width:600px){dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -173,6 +174,8 @@ dialog::backdrop{background:#0008}
       <p id="fCalc" style="margin:8px 0 0;font-size:14px;color:var(--mute)" hidden></p><p class="err" id="fErr"></p>
     </form>
     <h3 style="font-size:22px;margin:8px 0 6px">Histórico do lote</h3>
+    <label class="filtro-dia" for="histDia">Dia dos lançamentos do lote</label>
+    <select class="filtro-dia" id="histDia" aria-controls="hist" disabled><option value="recente">Dia mais recente</option></select>
     <table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="n">Sacos</th><th class="n">Saldo</th><th>Obs.</th><th>Por</th><th></th></tr></thead><tbody id="hist"></tbody></table>
     <p id="histVazio" style="color:var(--mute)">Nenhum lançamento ainda.</p>
   </div>
@@ -208,6 +211,8 @@ dialog::backdrop{background:#0008}
   </div>
   <div>
     <div class="acts" style="justify-content:space-between;margin-bottom:6px"><h2 class="h2" style="margin:0">Últimos lançamentos</h2><button id="csv">Copiar tudo (CSV)</button></div>
+    <label class="filtro-dia" for="ultDia">Dia dos lançamentos</label>
+    <select class="filtro-dia" id="ultDia" aria-controls="ult" disabled><option value="recente">Dia mais recente</option></select>
     <p id="csvMsg" class="ok" style="margin:0;min-height:1.4em;font-size:14px"></p>
     <table class="stack"><thead><tr><th>Data</th><th>Lote</th><th>Tipo</th><th class="n">Sacos</th><th>Obs.</th></tr></thead><tbody id="ult"></tbody></table>
     <p id="ultVazio" style="color:var(--mute)">Os lançamentos aparecem aqui.</p>
@@ -331,13 +336,33 @@ async function resolverNomes(ids){
   try{const {data}=await sb.rpc('nomes',{ids});let mud=false;(data||[]).forEach(r=>{if(r&&r.id){nomes[r.id]=r.nome||'Equipe';mud=true}});if(mud){drawUlt();if(aberto)drawLote()}}catch(e){}
 }
 
-function drawUlt(){
-  const ult=movs.slice().sort((a,b)=>ordem(b,a)).slice(0,25);
-  $('ultVazio').hidden=ult.length>0;
-  $('ult').innerHTML=ult.map(m=>`<tr><td>${br(m.data)}</td><td><a href="#" data-k="${esc(m.lote)}" style="color:inherit;font-weight:600">${esc(m.lote)}</a></td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||esc(m.tipo)}</td><td class="n">${fmt(+m.qtd||0)}</td><td>${esc(m.obs)}</td></tr>`).join('');
+function diaDoHistorico(id,movimentos,rotuloTodos,escolha){
+  const campo=$(id),valor=escolha??campo.value;
+  const datas=[...new Set(movimentos.map(m=>m.data))].sort().reverse();
+  const [recente,...anteriores]=datas;
+  const dataCompleta=data=>data.split('-').reverse().join('/');
+  const opcoes=[
+    ['recente',recente?'Mais recente · '+dataCompleta(recente):'Dia mais recente'],
+    ['todos',rotuloTodos],
+    ...anteriores.map(data=>[data,dataCompleta(data)])
+  ];
+  if(campo.options.length!==opcoes.length||opcoes.some(([v,t],i)=>campo.options[i].value!==v||campo.options[i].text!==t)){
+    campo.replaceChildren(...opcoes.map(([v,t])=>new Option(t,v)));
+  }
+  campo.disabled=!recente;
+  campo.value=valor==='todos'||anteriores.includes(valor)?valor:'recente';
+  return campo.value==='recente'?recente:campo.value;
 }
 
-function drawLote(){
+function drawUlt(){
+  const dia=diaDoHistorico('ultDia',movs,'Últimos 25 lançamentos');
+  const ordenados=movs.filter(m=>dia==='todos'||m.data===dia).sort((a,b)=>ordem(b,a));
+  const ult=dia==='todos'?ordenados.slice(0,25):ordenados;
+  $('ultVazio').hidden=ult.length>0;
+  $('ult').innerHTML=ult.map(m=>`<tr><td>${br(m.data)}</td><td><a href="#" data-k="${esc(m.lote)}" data-dia="${esc(m.data)}" style="color:inherit;font-weight:600">${esc(m.lote)}</a></td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||esc(m.tipo)}</td><td class="n">${fmt(+m.qtd||0)}</td><td>${esc(m.obs)}</td></tr>`).join('');
+}
+
+function drawLote(diaInicial){
   const k=aberto,s=stats[k],l=LOTS.find(x=>x.k===k);
   $('dTit').textContent='Lote '+k;$('dSub').textContent='Quadra '+l.q+' · lote '+pad(l.n);
   $('nEst').textContent=fmt(s.est);$('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);$('pInfo').textContent=s.per>0?`Perdidos neste lote até agora: ${fmt(s.per)} saco(s).`:'';
@@ -351,10 +376,12 @@ function drawLote(){
   if(st==='concluida'&&s.est>0)info+=` Atenção: ainda há ${s.est} saco(s) neste lote. Lance saída ou transfira para outro lote.`;
   $('stInfo').textContent=info;
   const ms=movs.filter(m=>m.lote===k).sort(ordem);let saldo=0;
-  const rows=ms.map(m=>{const q=+m.qtd||0;saldo=Math.round((saldo+(m.tipo==='entrada'?q:-q))*100)/100;const ob=m.obs||'';return{m,saldo,ob}}).reverse();
+  const dia=diaDoHistorico('histDia',ms,'Todos os dias',diaInicial);
+  const rows=ms.map(m=>{const q=+m.qtd||0;saldo=r2(saldo+(m.tipo==='entrada'?q:-q));return{m,saldo}})
+    .filter(({m})=>dia==='todos'||m.data===dia).reverse();
   $('histVazio').hidden=rows.length>0;
-  $('hist').innerHTML=rows.map(({m,saldo,ob})=>`<tr><td>${br(m.data)}</td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||''}</td><td class="n">${m.tipo==='entrada'?'+':'−'}${fmt(+m.qtd||0)}</td><td class="n">${fmt(saldo)}</td><td>${esc(ob)}</td><td>${esc(quem(m.por))}</td><td>${podeEscrever?`<button class="del" data-del="${esc(m.id)}">Excluir</button>`:''}</td></tr>`).join('');
-  resolverNomes([...new Set(ms.map(m=>m.por).concat(si?.por||[]).filter(Boolean))]);
+  $('hist').innerHTML=rows.map(({m,saldo})=>`<tr><td>${br(m.data)}</td><td class="tg ${esc(m.tipo)}">${NOME[m.tipo]||''}</td><td class="n">${m.tipo==='entrada'?'+':'−'}${fmt(+m.qtd||0)}</td><td class="n">${fmt(saldo)}</td><td>${esc(m.obs)}</td><td>${esc(quem(m.por))}</td><td>${podeEscrever?`<button class="del" data-del="${esc(m.id)}">Excluir</button>`:''}</td></tr>`).join('');
+  resolverNomes([...new Set(rows.map(({m})=>m.por).concat(si?.por||[]).filter(Boolean))]);
 }
 
 function render(){calc();drawMap();drawKpis();drawQuadras();drawUlt();if(aberto)drawLote()}
@@ -413,11 +440,11 @@ async function lancar(lista){
 
 
 // ---- interação ----
-function abrir(k){
+function abrir(k,diaInicial='recente'){
   if(!stats[k])return;aberto=k;
   $('fErr').textContent='';$('pErr').textContent='';$('pQtd').value='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
   $('fDest').innerHTML='<option value="">Não transferir (devolução)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
-  setTipo(stats[k].est>0?'estoque':'entrada');drawLote();
+  setTipo(stats[k].est>0?'estoque':'entrada');drawLote(diaInicial);
   if(!$('dlg').open)$('dlg').showModal();
 }
 function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent=t==='estoque'?'Lançar contagem':'Lançar '+NOME[t].toLowerCase();$('fQtdL').textContent=t==='estoque'?'Sacos no lote (contagem)':'Sacos';$('fQtd').min=t==='estoque'?'0':'0.01';prevCalc();if(t==='entrada'&&!$('fQtd').value&&aberto){const f=CAP-stats[aberto].ent;if(f>0)$('fQtd').placeholder=f+' faltando'}else $('fQtd').placeholder=''}
@@ -464,7 +491,9 @@ function cliqueLote(k){
 }
 $('map').addEventListener('click',e=>{const g=e.target.closest('.lot');if(g)cliqueLote(g.dataset.k)});
 $('map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.lot')){e.preventDefault();cliqueLote(e.target.closest('.lot').dataset.k)}});
-$('ult').addEventListener('click',e=>{const a=e.target.closest('a[data-k]');if(a){e.preventDefault();abrir(a.dataset.k)}});
+$('ult').addEventListener('click',e=>{const a=e.target.closest('a[data-k]');if(a){e.preventDefault();abrir(a.dataset.k,a.dataset.dia)}});
+$('ultDia').addEventListener('change',drawUlt);
+$('histDia').addEventListener('change',()=>{if(aberto)drawLote()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.q;$('chips').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawMap()});
 $('busca').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const v=$('busca').value.toUpperCase().replace(/\s/g,'');const m=v.match(/^([ABCD])-?(\d{1,2})$/);if(!m)return;const k=m[1]+'-'+m[2].padStart(2,'0');if(stats[k]){$('busca').value='';abrir(k)}});
 
