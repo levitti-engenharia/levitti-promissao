@@ -155,6 +155,8 @@ dialog::backdrop{background:#0008}
 #sts button[data-s=concluida][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
 #sts button[data-s=nao][aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .del{min-height:36px;padding:0 10px;font-size:13px;color:var(--red)}
+.quantidade-area{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px 10px;align-items:end;grid-column:1/-1;flex:1 1 270px}
+.quantidade-area output{grid-column:1/-1;color:var(--mute);font-size:13px}
 .filtro-dia{max-width:270px;margin:0 0 8px}
 #abrirEntregasObra{display:block;margin-top:8px;min-height:40px;padding:0 10px;font-size:14px}
 #formEntregaObra{margin:8px 0 14px}
@@ -314,7 +316,64 @@ const NOME={entrada:'Entrada',consumo:'Consumo',saida:'Saída',perda:'Perda'};
 // Consumo pelo estoque contado: consumo = saldo do lote até a data (estoque anterior + entradas − saídas) − sacos contados no lote
 const r2=v=>Math.round(v*100)/100;
 const saldoAte=(k,d)=>r2(movs.filter(m=>m.lote===k&&m.data<=d).reduce((a,m)=>a+(m.tipo==='entrada'?1:-1)*(+m.qtd||0),0));
-const numQ=v=>r2(parseFloat(String(v).replace(',','.')));
+const camposDeArea=new Map();
+function configurarUnidade(id,rotuloId){
+  const campo=$(id),rotulo=$(rotuloId),label=campo.closest('label');
+  const grupo=document.createElement('div');
+  grupo.className='quantidade-area';
+  grupo.innerHTML=`<label>Unidade<select id="${id}Unidade"><option value="m2">m²</option><option value="caixas">Caixas</option></select></label>
+    <label hidden>m² por caixa<input id="${id}Rendimento" type="number" min="0.000001" step="any" inputmode="decimal" disabled></label>
+    <output for="${id} ${id}Rendimento" hidden></output>`;
+  label.before(grupo);
+  grupo.insertBefore(label,grupo.children[1]);
+  const unidade=$(id+'Unidade'),rendimento=$(id+'Rendimento');
+  const config={grupo,campo,rotulo,unidade,rendimento,resultado:grupo.querySelector('output'),passo:campo.step,
+    nome:rotulo.textContent.replace(/ \(m²\)$/,'')};
+  camposDeArea.set(id,config);
+  unidade.addEventListener('change',()=>{campo.value='';atualizarUnidade(id)});
+  rendimento.addEventListener('input',()=>atualizarConversao(id));
+  campo.addEventListener('input',()=>atualizarConversao(id));
+  atualizarUnidade(id);
+}
+function emCaixas(id){return camposDeArea.get(id)?.unidade.value==='caixas'}
+function rotularQuantidade(id,rotulo,nome){
+  const config=camposDeArea.get(id);
+  if(config)config.nome=nome;
+  $(rotulo).textContent=`${nome} (${emCaixas(id)?'caixas':unidadeMaterial})`;
+}
+function atualizarUnidade(id){
+  const config=camposDeArea.get(id);
+  if(!config)return;
+  const {campo,rotulo,unidade,rendimento}=config,caixas=emCaixas(id);
+  unidade.disabled=campo.disabled;
+  rendimento.disabled=!caixas||campo.disabled;
+  rendimento.required=caixas&&!campo.disabled;
+  rendimento.closest('label').hidden=!caixas;
+  campo.step=caixas?'any':config.passo;
+  rotularQuantidade(id,rotulo.id,config.nome);
+  atualizarConversao(id);
+}
+function lerQuantidade(id){
+  const campo=$(id),fator=emCaixas(id)?camposDeArea.get(id).rendimento.valueAsNumber:1;
+  if(!Number.isFinite(campo.valueAsNumber)||campo.valueAsNumber<0||!(fator>0))return NaN;
+  const area=campo.valueAsNumber*fator;
+  const quantidade=r2(area+area*Number.EPSILON);
+  return quantidade<=99999999.99?quantidade:NaN;
+}
+function atualizarConversao(id){
+  const config=camposDeArea.get(id);
+  if(!config)return;
+  const quantidade=lerQuantidade(id);
+  config.resultado.hidden=!emCaixas(id)||!Number.isFinite(quantidade);
+  config.resultado.textContent=config.resultado.hidden?'':`Equivale a ${fmt(quantidade)} m²`;
+  if(id==='fQtd')prevCalc();
+}
+function preencherQuantidade(id,valor='',reiniciarUnidade=false){
+  $(id).value=valor;
+  const config=camposDeArea.get(id);
+  if(config&&reiniciarUnidade){config.unidade.value='m2';config.rendimento.value=''}
+  atualizarUnidade(id);
+}
 function consumoContagem(k,cont,d,obs){const s=saldoAte(k,d),c=r2(s-cont);if(c<0)return{erro:`a contagem (${fmt(cont)}) é maior que o saldo do lote em ${br(d)} (${fmt(s)}). Lance antes a entrada que falta.`};return{s,c,mov:c>0?{lote:k,tipo:'consumo',qtd:c,data:d,saldo_contagem:s,obs:('Contagem: '+fmt(cont)+' '+unidadeMaterial+' no lote'+(obs?' · '+obs:'')).slice(0,300)}:null}}
 
 let sts={},modo='est',movs=[],stats={},filtro='',bulk=false,sel=new Set(),aberto=null,tipo='entrada',podeEscrever=false,nomes={};
@@ -441,8 +500,9 @@ function drawLote(diaInicial){
   $('nEst').textContent=fmt(s.est);$('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);$('pInfo').textContent=s.per>0?`Perda acumulada neste lote: ${fmt(s.per)} ${unidadeMaterial}.`:'';
   const previsto=previstoLote(k);
   if(!ehGesso){
-    if(document.activeElement!==$('qPrevisao'))$('qPrevisao').value=previsto||'';
+    if(!emCaixas('qPrevisao')&&document.activeElement!==$('qPrevisao'))$('qPrevisao').value=previsto||'';
     $('qPrevisao').disabled=!podeEscrever||!estoqueCarregado;
+    atualizarUnidade('qPrevisao');
     $('formPrevisao').querySelector('button').disabled=$('qPrevisao').disabled;
   }
   const base=Math.max(previsto,s.ent,1);
@@ -577,32 +637,35 @@ async function lancar(lista){
 // ---- interação ----
 function abrir(k,diaInicial='recente'){
   if(!stats[k])return;aberto=k;
-  $('fErr').textContent='';$('pErr').textContent='';$('erroPrevisao').textContent='';$('pQtd').value='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
+  $('fErr').textContent='';$('pErr').textContent='';$('erroPrevisao').textContent='';$('fObs').value='';$('fData').value=hoje();
+  preencherQuantidade('pQtd','',true);
+  preencherQuantidade('fQtd','',true);
+  preencherQuantidade('qPrevisao',previstoLote(k)||'',true);
   $('fDest').innerHTML='<option value="">Não transferir (devolução)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
   setTipo(stats[k].est>0?'estoque':'entrada');drawLote(diaInicial);
   if(!$('dlg').open)$('dlg').showModal();
 }
-function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent=t==='estoque'?'Lançar contagem':'Lançar '+NOME[t].toLowerCase();$('fQtdL').textContent=t==='estoque'?`Quantidade no lote (${unidadeMaterial})`:`Quantidade (${unidadeMaterial})`;$('fQtd').min=t==='estoque'?'0':'0.01';prevCalc();if(t==='entrada'&&!$('fQtd').value&&aberto){const f=r2(previstoLote(aberto)-stats[aberto].ent);if(f>0)$('fQtd').placeholder=f+' faltando'}else $('fQtd').placeholder=''}
+function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent=t==='estoque'?'Lançar contagem':'Lançar '+NOME[t].toLowerCase();rotularQuantidade('fQtd','fQtdL',t==='estoque'?'Quantidade no lote':'Quantidade');$('fQtd').min=t==='estoque'?'0':'0.01';prevCalc();$('fQtd').placeholder=''}
 $('tipos').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)});
 $('dClose').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('close',()=>{aberto=null});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 
-function prevCalc(){const p=$('fCalc');if(tipo!=='estoque'||!aberto){p.hidden=true;return}p.hidden=false;const d=$('fData').value||hoje(),v=$('fQtd').value;const s=saldoAte(aberto,d);if(v===''){p.textContent=`Saldo do lote em ${br(d)}: ${fmt(s)} ${unidadeMaterial}. Informe quanto sobrou para calcular o consumo.`;return}const r=consumoContagem(aberto,numQ(v),d,'');p.textContent=r.erro?'Atenção: '+r.erro:`Consumo calculado: ${fmt(s)} (saldo) − ${fmt(numQ(v))} (contados) = ${fmt(r.c)} ${unidadeMaterial}.`}
-$('fQtd').addEventListener('input',prevCalc);$('fData').addEventListener('input',prevCalc);
+function prevCalc(){const p=$('fCalc');if(tipo!=='estoque'||!aberto){p.hidden=true;return}p.hidden=false;const d=$('fData').value||hoje(),q=lerQuantidade('fQtd');const s=saldoAte(aberto,d);if(!Number.isFinite(q)){p.textContent=`Saldo do lote em ${br(d)}: ${fmt(s)} ${unidadeMaterial}. Informe quanto sobrou para calcular o consumo.`;return}const r=consumoContagem(aberto,q,d,'');p.textContent=r.erro?'Atenção: '+r.erro:`Consumo calculado: ${fmt(s)} (saldo) − ${fmt(q)} (contados) = ${fmt(r.c)} ${unidadeMaterial}.`}
+$('fQtd').addEventListener('input',()=>{if(!camposDeArea.has('fQtd'))prevCalc()});$('fData').addEventListener('input',prevCalc);
 $('fm').addEventListener('submit',async e=>{
-  e.preventDefault();if(tipo==='estoque'){const v=$('fQtd').value,d=$('fData').value,k=aberto;if(v===''||!(numQ(v)>=0))return $('fErr').textContent='Informe quanto material há no lote.';if(!d)return $('fErr').textContent='Informe a data.';const r=consumoContagem(k,numQ(v),d,$('fObs').value.trim().slice(0,200));if(r.erro)return $('fErr').textContent='Não lançado: '+r.erro;if(!r.mov)return $('fErr').textContent='Nenhum consumo: a contagem bate com o saldo do lote.';$('fBtn').disabled=true;$('fErr').textContent='';try{await lancar([r.mov]);$('fQtd').value='';$('fObs').value='';prevCalc()}catch(er){$('fErr').textContent=er.message}$('fBtn').disabled=false;return}const q=Math.round(parseFloat(String($('fQtd').value).replace(',','.'))*100)/100,d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
-  if(!(q>0))return $('fErr').textContent='Informe a quantidade de sacos.';
+  e.preventDefault();const q=lerQuantidade('fQtd');if(tipo==='estoque'){const d=$('fData').value,k=aberto;if(!(q>=0))return $('fErr').textContent='Informe quanto material há no lote.';if(!d)return $('fErr').textContent='Informe a data.';const r=consumoContagem(k,q,d,$('fObs').value.trim().slice(0,200));if(r.erro)return $('fErr').textContent='Não lançado: '+r.erro;if(!r.mov)return $('fErr').textContent='Nenhum consumo: a contagem bate com o saldo do lote.';$('fBtn').disabled=true;$('fErr').textContent='';try{await lancar([r.mov]);preencherQuantidade('fQtd');$('fObs').value='';prevCalc()}catch(er){$('fErr').textContent=er.message}$('fBtn').disabled=false;return}const d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
+  if(!(q>0))return $('fErr').textContent='Informe a quantidade de material.';
   if(!d)return $('fErr').textContent='Informe a data.';
   if(tipo!=='entrada'&&q>stats[k].est)return $('fErr').textContent=`Estoque insuficiente: o lote tem ${fmt(stats[k].est)} ${unidadeMaterial}.`;
   const lista=[{lote:k,tipo,qtd:q,data:d,obs}];
   const dest=tipo==='saida'?$('fDest').value:'';
   if(dest){const par=crypto.randomUUID?crypto.randomUUID():([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));lista[0].par=par;lista[0].destino=dest;lista[0].obs=(obs?obs+' · ':'')+'transferido para '+dest;lista.push({lote:dest,tipo:'entrada',qtd:q,data:d,par,obs:(obs?obs+' · ':'')+'transferido de '+k})}
   $('fBtn').disabled=true;$('fErr').textContent='';
-  try{await lancar(lista);$('fQtd').value='';$('fObs').value=''}catch(er){$('fErr').textContent=er.message}
+  try{await lancar(lista);preencherQuantidade('fQtd');$('fObs').value=''}catch(er){$('fErr').textContent=er.message}
   $('fBtn').disabled=false;
 });
-$('pBtn').addEventListener('click',async()=>{const k=aberto;if(!k)return;const v=$('pQtd').value,d=$('fData').value||hoje(),q=numQ(v);$('pErr').textContent='';if(v===''||!(q>0))return $('pErr').textContent='Informe a quantidade perdida.';const s=saldoAte(k,d);if(q>s)return $('pErr').textContent=`O lote tinha ${fmt(s)} ${unidadeMaterial} em ${br(d)}; não dá para perder mais do que isso.`;$('pBtn').disabled=true;try{await lancar([{lote:k,tipo:'perda',qtd:q,data:d,obs:'Perda: '+$('pMot').value.toLowerCase()}]);$('pQtd').value=''}catch(er){$('pErr').textContent=er.message}$('pBtn').disabled=false});
+$('pBtn').addEventListener('click',async()=>{const k=aberto;if(!k)return;const d=$('fData').value||hoje(),q=lerQuantidade('pQtd');$('pErr').textContent='';if(!(q>0))return $('pErr').textContent='Informe a quantidade perdida.';const s=saldoAte(k,d);if(q>s)return $('pErr').textContent=`O lote tinha ${fmt(s)} ${unidadeMaterial} em ${br(d)}; não dá para perder mais do que isso.`;$('pBtn').disabled=true;try{await lancar([{lote:k,tipo:'perda',qtd:q,data:d,obs:'Perda: '+$('pMot').value.toLowerCase()}]);preencherQuantidade('pQtd')}catch(er){$('pErr').textContent=er.message}$('pBtn').disabled=false});
 async function marcar(k,s){
   if(!podeEscrever){precisaAcesso();throw new Error('sem acesso')}
   if(!estoqueCarregado)throw new Error(erroCarregamento||'Aguarde o carregamento do estoque.');
@@ -614,9 +677,12 @@ $('sts').addEventListener('click',async e=>{const b=e.target.closest('button');i
 $('modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.m;$('modo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('legEst').hidden=modo!=='est';$('legObra').hidden=modo!=='obra';drawMap()});
 $('bTipo').addEventListener('change',()=>{
   const tipo=$('bTipo').value,st=tipo.startsWith('st:'),plan=tipo==='previsao';
-  $('bQtdL').textContent=plan?`Consumo previsto por lote (${unidadeMaterial})`:tipo==='estoque'?`Quantidade contada por lote (${unidadeMaterial})`:`Quantidade por lote (${unidadeMaterial})`;
+  rotularQuantidade('bQtd','bQtdL',plan?'Consumo previsto por lote':tipo==='estoque'?'Quantidade contada por lote':'Quantidade por lote');
   $('bQtd').min=plan||tipo==='estoque'?'0':'0.01';
-  $('bQtd').closest('label').hidden=st;
+    const grupo=camposDeArea.get('bQtd')?.grupo||$('bQtd').closest('label');
+  grupo.hidden=st;
+  $('bQtd').disabled=st;
+  atualizarUnidade('bQtd');
   $('bData').closest('label').hidden=plan;
   $('bObs').closest('label').hidden=st||plan;
 });
@@ -644,11 +710,10 @@ function drawBulk(){$('bulkN').textContent=sel.size;$('bulkList').textContent=se
 $('bulkBtn').addEventListener('click',()=>{if(!bulk&&!podeEscrever){precisaAcesso();return}bulk=!bulk;$('bulkBtn').setAttribute('aria-pressed',bulk);$('bulk').classList.toggle('on',bulk);if(!bulk)sel.clear();$('bData').value=$('bData').value||hoje();drawMap();drawBulk()});
 $('bClear').addEventListener('click',()=>{sel.clear();drawMap();drawBulk()});
 $('bulk').addEventListener('submit',async e=>{
-  e.preventDefault();const q=Math.round(parseFloat(String($('bQtd').value).replace(',','.'))*100)/100,d=$('bData').value,t=$('bTipo').value,obs=$('bObs').value.trim().slice(0,200);
+  e.preventDefault();const q=lerQuantidade('bQtd'),d=$('bData').value,t=$('bTipo').value,obs=$('bObs').value.trim().slice(0,200);
   if(!sel.size)return $('bErr').textContent='Selecione ao menos um lote no mapa.';
   if(t==='previsao'){
-    const campo=$('bQtd');
-    if(campo.value===''||!Number.isFinite(q)||q<0||q>99999999.99)return $('bErr').textContent='Informe a quantidade prevista por lote.';
+    if(!(q>=0))return $('bErr').textContent='Informe a quantidade prevista por lote.';
     const btn=e.submitter;
     if(btn)btn.disabled=true;
     $('bErr').textContent='';
@@ -660,7 +725,7 @@ $('bulk').addEventListener('submit',async e=>{
     return;
   }
   if(t.startsWith('st:')){const btn=e.submitter;if(btn)btn.disabled=true;const v=t.slice(3),n=sel.size;try{for(const k of [...sel].sort()){const old=$('fData').value;$('fData').value=d;await marcar(k,v);$('fData').value=old}sel.clear();drawMap();drawBulk();$('bulkList').textContent=`${n} casa(s) marcada(s) como ${SNOME[v].toLowerCase()}.`;$('bErr').textContent=''}catch(er){if(er.message!=='sem acesso')$('bErr').textContent='Não foi possível salvar a situação: '+trad(er)}if(btn)btn.disabled=false;return}
-  if(t==='estoque'){const v=$('bQtd').value;if(v===''||!(numQ(v)>=0)||!d)return $('bErr').textContent='Informe a quantidade contada e a data.';const rs=[...sel].sort().map(k=>[k,consumoContagem(k,numQ(v),d,obs)]),bad=rs.filter(x=>x[1].erro).map(x=>x[0]);if(bad.length)return $('bErr').textContent='Contagem maior que o saldo em: '+bad.join(', ')+'. Lance antes a entrada que falta nesses lotes.';const lista=rs.filter(x=>x[1].mov).map(x=>x[1].mov);if(!lista.length)return $('bErr').textContent='Nenhum consumo: as contagens batem com o saldo dos lotes.';const btn=e.submitter;if(btn)btn.disabled=true;$('bErr').textContent='';try{await lancar(lista);const n=sel.size,tot=r2(lista.reduce((a,m)=>a+m.qtd,0));sel.clear();drawMap();drawBulk();$('bulkList').textContent=`Contagem lançada em ${n} lote(s): consumo calculado de ${fmt(tot)} ${unidadeMaterial}.`}catch(er){$('bErr').textContent=er.message}if(btn)btn.disabled=false;return}
+  if(t==='estoque'){if(!(q>=0)||!d)return $('bErr').textContent='Informe a quantidade contada e a data.';const rs=[...sel].sort().map(k=>[k,consumoContagem(k,q,d,obs)]),bad=rs.filter(x=>x[1].erro).map(x=>x[0]);if(bad.length)return $('bErr').textContent='Contagem maior que o saldo em: '+bad.join(', ')+'. Lance antes a entrada que falta nesses lotes.';const lista=rs.filter(x=>x[1].mov).map(x=>x[1].mov);if(!lista.length)return $('bErr').textContent='Nenhum consumo: as contagens batem com o saldo dos lotes.';const btn=e.submitter;if(btn)btn.disabled=true;$('bErr').textContent='';try{await lancar(lista);const n=sel.size,tot=r2(lista.reduce((a,m)=>a+m.qtd,0));sel.clear();drawMap();drawBulk();$('bulkList').textContent=`Contagem lançada em ${n} lote(s): consumo calculado de ${fmt(tot)} ${unidadeMaterial}.`}catch(er){$('bErr').textContent=er.message}if(btn)btn.disabled=false;return}
   if(!(q>0)||!d)return $('bErr').textContent='Informe a quantidade e a data.';
   if(t==='consumo'){const falta=[...sel].filter(k=>stats[k].est<q);if(falta.length)return $('bErr').textContent='Estoque insuficiente em: '+falta.sort().join(', ')}
   const btn=e.submitter;if(btn)btn.disabled=true;$('bErr').textContent='';
@@ -730,6 +795,7 @@ $('lgForm').addEventListener('submit',async e=>{
 async function salvarPrevisao(lotes,qtd){
   if(!podeEscrever)throw new Error('Seu acesso para lançar não está aprovado.');
   if(!estoqueCarregado)throw new Error(erroCarregamento||'Aguarde o carregamento do estoque.');
+  if(!(qtd>=0))throw new Error('Informe uma quantidade prevista válida.');
   await store.setPrevisao(lotes,qtd);
 }
 $('formPrevisao').addEventListener('submit',async e=>{
@@ -740,8 +806,9 @@ $('formPrevisao').addEventListener('submit',async e=>{
   if(btn)btn.disabled=true;
   $('erroPrevisao').textContent='';
   try{
-    await salvarPrevisao([lote],numQ($('qPrevisao').value));
-    if(aberto===lote)$('erroPrevisao').textContent='Previsão salva.';
+    const quantidade=lerQuantidade('qPrevisao');
+    await salvarPrevisao([lote],quantidade);
+    if(aberto===lote){preencherQuantidade('qPrevisao',quantidade||'',true);$('erroPrevisao').textContent='Previsão salva.'}
   }catch(er){if(aberto===lote)$('erroPrevisao').textContent=trad(er)}
   finally{if(btn)btn.disabled=!podeEscrever||!estoqueCarregado}
 });
@@ -774,6 +841,8 @@ function configurarMaterial(){
   $('pTitulo').textContent='Perda de material';
   $('pAjuda').textContent='A perda reduz o saldo do lote e fica registrada separadamente do consumo.';
   $('pQtdL').textContent='Quantidade perdida ('+unidadeMaterial+')';
+  $('fQtdL').textContent='Quantidade ('+unidadeMaterial+')';
+  $('rotuloQtdEntregasObra').textContent='Quantidade entregue ('+unidadeMaterial+')';
   $('pMot').replaceChildren(...['Danificado','Molhou','Outro'].map(motivo=>new Option(motivo)));
   $('legEst').innerHTML='<span><i style="background:var(--empty)"></i>Sem estoque</span><span><i style="background:var(--b2)"></i>Com estoque</span>';
   $('legObra').lastElementChild.textContent='Número grande = saldo do lote';
@@ -802,7 +871,7 @@ function mensagemEntregaObra(texto,erro=false){
 }
 function atualizarTipoEntregaObra(){
   const anterior=$('tipoEntregaObra').value==='anterior';
-  $('rotuloQtdEntregasObra').textContent=(anterior?'Total anterior':'Quantidade entregue')+' ('+unidadeMaterial+')';
+  rotularQuantidade('qtdEntregaObra','rotuloQtdEntregasObra',anterior?'Total anterior':'Quantidade entregue');
   $('rotuloDataEntregasObra').textContent=anterior?'Data de referência':'Data da entrega';
   $('ajudaEntregaObra').hidden=!anterior;
   $('salvarEntregaObra').textContent=entregaEmEdicao?'Salvar correção':anterior?'Registrar total anterior':'Registrar entrega na obra';
@@ -813,7 +882,7 @@ function prepararEntregaObra(registro=null){
   $('formEntregaObra').reset();
   $('tipoEntregaObra').disabled=!!registro;
   $('tipoEntregaObra').value=registro?.tipo||'entrega';
-  $('qtdEntregaObra').value=registro?.qtd??'';
+  preencherQuantidade('qtdEntregaObra',registro?.qtd??'',true);
   $('dataEntregaObra').value=registro?.data||hoje();
   $('obsEntregaObra').value=registro?.obs||'';
   $('cancelarEdicaoEntregaObra').hidden=!registro;
@@ -861,7 +930,8 @@ $('formEntregaObra').addEventListener('submit',async e=>{
   const botao=$('salvarEntregaObra');
   if(botao.disabled)return;
   const tipo=$('tipoEntregaObra').value,registro=entregaEmEdicao;
-  const valores={qtd:numQ($('qtdEntregaObra').value),data:$('dataEntregaObra').value,obs:$('obsEntregaObra').value.trim()||null};
+  const valores={qtd:lerQuantidade('qtdEntregaObra'),data:$('dataEntregaObra').value,obs:$('obsEntregaObra').value.trim()||null};
+  if(!(valores.qtd>0)){mensagemEntregaObra('Informe uma quantidade entregue válida.',true);return}
   botao.disabled=true;
   mensagemEntregaObra('');
   try{
@@ -884,7 +954,7 @@ $('formEntregaObra').addEventListener('submit',async e=>{
           const corresponde=data.tipo===tipo&&+data.qtd===valores.qtd&&data.data===valores.data&&data.obs===valores.obs;
           prepararEntregaObra(corresponde?null:data);
           if(!corresponde){
-            $('qtdEntregaObra').value=valores.qtd;
+            preencherQuantidade('qtdEntregaObra',valores.qtd,true);
             $('dataEntregaObra').value=valores.data;
             $('obsEntregaObra').value=valores.obs||'';
           }
@@ -900,6 +970,13 @@ $('formEntregaObra').addEventListener('submit',async e=>{
 
 // ---- início ----
 configurarMaterial();
+if(unidadeMaterial==='m²'){
+  configurarUnidade('fQtd','fQtdL');
+  configurarUnidade('pQtd','pQtdL');
+  configurarUnidade('qPrevisao','rotuloPrevisao');
+  configurarUnidade('bQtd','bQtdL');
+  configurarUnidade('qtdEntregaObra','rotuloQtdEntregasObra');
+}
 render();const gsAt=usarCache();
 (async()=>{
   podeEscrever=false;if(gsAt&&!navigator.onLine)notaOff(gsAt);else nota('Conectando ao banco de dados…');
