@@ -43,6 +43,11 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .kpis{display:flex;flex-wrap:wrap;gap:10px 28px}
 .kpi b{display:block;font:700 clamp(26px,3.4vw,36px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .kpi span{font-size:13px;color:var(--mute)}
+.saldo-caixas{display:block;margin-top:4px;font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.rendimento-caixas{margin-top:6px;font-size:13px}
+.rendimento-caixas summary{cursor:pointer;color:var(--acc);padding:5px 0}
+.rendimento-caixas label{display:grid;gap:4px;margin-top:4px;color:var(--mute)}
+.rendimento-caixas input{width:100%;min-width:0;max-width:150px}
 .materiais{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .materiais a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
 .materiais a[aria-current=page]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
@@ -65,7 +70,18 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
   <div class="top">
     <div><h1 id="tituloMaterial">Estoque de gesso por lote</h1><p id="resumoMaterial">Residencial Levitti Promissão · 4 quadras · 128 lotes · previsto 28 sacos por lote</p></div>
     <div class="kpis" id="kpis">
-      <div class="kpi"><b id="kEst">0</b><span id="kEstL">sacos em estoque</span></div>
+      <div class="kpi">
+        <b id="kEst">0</b><span id="kEstL">sacos em estoque</span>
+        <div id="saldoCaixas" hidden>
+          <output id="kEstCaixas" class="saldo-caixas" for="rendimentoSaldo" aria-live="polite" hidden></output>
+          <details class="rendimento-caixas">
+            <summary id="resumoRendimentoSaldo">Informar m² por caixa</summary>
+            <label>m² por caixa de referência
+              <input id="rendimentoSaldo" type="number" min="0.000001" step="any" inputmode="decimal">
+            </label>
+          </details>
+        </div>
+      </div>
       <div class="kpi">
         <b id="kEnt">–</b><span id="kEntL">entregues na obra de 3.584 previstos</span>
         <button id="abrirEntregasObra" type="button" aria-haspopup="dialog">Entregas da obra</button>
@@ -291,7 +307,7 @@ const tabelas = ehGesso ? {movs:'gesso_movs',status:'gesso_status'} :
 const chaveCache = ehGesso ? 'gs_cache' : 'estoque_cache_'+material;
 const cacheTotalEntregasObra = chaveCache+'_total_entregas';
 let totalEntregasObra = null;
-let previsoes = {}, estoqueCarregado = ehGesso, erroCarregamento = '';
+let previsoes = {}, estoqueCarregado = ehGesso, erroCarregamento = '', saldoDisponivel = false;
 // ---- geometria do mapa (viewBox 1300x560), lida da planta ----
 const W=32,H=100,LOTS=[];
 function row(q,n,x0,y,numAt){for(let i=0;i<n;i++)LOTS.push({q,n:numAt(i),x:x0+i*W,y})}
@@ -440,14 +456,42 @@ function drawMap(){
   $('map').innerHTML=g.join('');
 }
 
+function totalEmEstoque(){
+  return r2(Object.values(stats).reduce((total,lote)=>total+lote.est,0));
+}
+function atualizarSaldoCaixas(est){
+  if(unidadeMaterial!=='m²')return;
+  const campo=$('rendimentoSaldo'),rendimento=campo.valueAsNumber;
+  const rendimentoValido=campo.value!==''&&campo.validity.valid;
+  const caixas=rendimentoValido?est/rendimento:NaN;
+  const resultado=$('kEstCaixas');
+  resultado.hidden=!saldoDisponivel||!Number.isFinite(caixas);
+  const quantidade=caixas>0&&caixas<0.001?'menos de 0,001':fmt(caixas);
+  resultado.textContent=resultado.hidden?'':`≈ ${quantidade} caixas`;
+  $('resumoRendimentoSaldo').textContent=rendimentoValido?`Referência de ${rendimento.toLocaleString('pt-BR',{maximumFractionDigits:6})} m² por caixa`:'Informar m² por caixa';
+}
+function configurarSaldoCaixas(){
+  const campo=$('rendimentoSaldo'),chave='estoque_rendimento_saldo_'+material;
+  $('saldoCaixas').hidden=false;
+  try{campo.value=localStorage.getItem(chave)||''}catch(_){}
+  campo.addEventListener('input',()=>atualizarSaldoCaixas(totalEmEstoque()));
+  campo.addEventListener('change',()=>{
+    if(!campo.validity.valid)return;
+    try{
+      if(campo.value==='')localStorage.removeItem(chave);
+      else localStorage.setItem(chave,campo.value);
+    }catch(_){}
+  });
+}
 function drawKpis(){
-  let est=0;for(const k in stats)est+=stats[k].est;
+  const est=totalEmEstoque();
   const h=hoje(),seg=segunda();let ch=0,cs=0;
   for(const m of movs)if(m.tipo==='consumo'){if(m.data===h)ch+=+m.qtd;if(m.data>=seg&&m.data<=h)cs+=+m.qtd}
   let na=0,nk=0;for(const k of KEYS){const t=stOf(k);if(t==='andamento')na++;else if(t==='concluida')nk++}$('kAnd').textContent=na;$('kOk').textContent=nk+'/128';
   {let ct=0;for(const k in stats)ct+=stats[k].con;ct=Math.round(ct*100)/100;const pv=r2(KEYS.reduce((total,k)=>total+previstoLote(k),0));$('kTot').textContent=fmt(ct);
    $('kTotS').textContent=ehGesso?'consumidos no total · '+(ct/pv*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% de '+fmt(pv):unidadeMaterial+' consumidos no total';
    if(!ehGesso){$('kPlan').textContent=pv?fmt(pv):'–';$('kPlanL').textContent=unidadeMaterial+' previstos em '+KEYS.filter(k=>previstoLote(k)>0).length+' lotes'}}{let pt=0;for(const k in stats)pt+=stats[k].per;$('kPer').textContent=fmt(Math.round(pt*100)/100)}$('kEst').textContent=fmt(est);$('kEnt').textContent=totalEntregasObra===null?'–':fmt(totalEntregasObra);$('kHoje').textContent=fmt(ch);$('kSem').textContent=fmt(cs);
+  atualizarSaldoCaixas(est);
 }
 
 function drawQuadras(){
@@ -554,7 +598,7 @@ function carregarPrevisoes(registros){
   previsoes=Object.fromEntries(registros.filter(r=>KEYS.includes(r.lote)).map(r=>[r.lote,+r.qtd]));
 }
 let recarregando=null,deNovo=false;
-function usarCache(){try{const c=JSON.parse(localStorage.getItem(chaveCache)||'null');if(!c)return 0;movs=c.m.map(linhaMov).filter(x=>KEYS.includes(x.lote));const o={};c.st.forEach(r=>{if(KEYS.includes(r.lote)&&SNOME[r.s])o[r.lote]={s:r.s,data:r.data,por:r.u,em:r.t}});sts=o;carregarPrevisoes(c.pv||[]);render();return c.at}catch(e){return 0}}
+function usarCache(){try{const c=JSON.parse(localStorage.getItem(chaveCache)||'null');if(!c)return 0;movs=c.m.map(linhaMov).filter(x=>KEYS.includes(x.lote));const o={};c.st.forEach(r=>{if(KEYS.includes(r.lote)&&SNOME[r.s])o[r.lote]={s:r.s,data:r.data,por:r.u,em:r.t}});sts=o;carregarPrevisoes(c.pv||[]);saldoDisponivel=true;render();return c.at}catch(e){return 0}}
 const fdtG=at=>new Date(at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function notaOff(at){nota('Sem internet · mostrando os dados salvos no aparelho'+(at?' ('+fdtG(at)+')':'')+'. Para lançar em '+nomeMaterial+', aguarde a conexão voltar.')}
 addEventListener('online',()=>{if(sb){recarregar();lerTotalEntregasObra()}});
@@ -572,7 +616,7 @@ async function recarregar(){
       estoqueCarregado=true;erroCarregamento='';
       movs=m.map(linhaMov).filter(x=>KEYS.includes(x.lote));
       const o={};st.forEach(r=>{if(KEYS.includes(r.lote)&&SNOME[r.s])o[r.lote]={s:r.s,data:r.data,por:r.u,em:r.t}});sts=o;
-      render();estadoSync();
+      saldoDisponivel=true;render();estadoSync();
       resolverNomes([...new Set(movs.slice(-60).map(x=>x.por).concat(Object.values(sts).map(x=>x.por)).filter(Boolean))]);
     }catch(e){
       if(!ehGesso){
@@ -971,6 +1015,7 @@ $('formEntregaObra').addEventListener('submit',async e=>{
 // ---- início ----
 configurarMaterial();
 if(unidadeMaterial==='m²'){
+  configurarSaldoCaixas();
   configurarUnidade('fQtd','fQtdL');
   configurarUnidade('pQtd','pQtdL');
   configurarUnidade('qPrevisao','rotuloPrevisao');
