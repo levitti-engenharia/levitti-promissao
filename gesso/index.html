@@ -122,8 +122,8 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
     <h3 style="font-size:22px">Lançar em <span id="bulkN">0</span> lotes selecionados</h3>
     <p style="margin:4px 0 12px;color:var(--mute)" id="bulkList">Toque nos lotes do mapa para selecionar.</p>
     <div class="grid">
-      <label>Tipo<select id="bTipo"><option value="entrada">Entrada (entrega)</option><option value="previsao" id="bPrevOpt" hidden>Consumo previsto</option><option value="estoque">Estoque contado (calcula o consumo)</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
-      <label><span id="bQtdL">Sacos por lote</span><input id="bQtd" type="number" min="0.01" step="any" value="28" inputmode="decimal"></label>
+      <label>Tipo<select id="bTipo"><option value="entrada">Entrega</option><option value="previsao" id="bPrevOpt" hidden>Consumo previsto</option><option value="estoque">Estoque contado (calcula o consumo)</option><option value="st:andamento">Marcar casa em andamento</option><option value="st:concluida">Marcar casa concluída</option><option value="st:nao">Marcar casa não iniciada</option></select></label>
+      <label><span id="bQtdL">Quantidade entregue por lote (sacos)</span><input id="bQtd" type="number" min="0.01" step="any" inputmode="decimal"></label>
       <label>Data<input id="bData" type="date"></label>
       <label>Observação<input id="bObs" placeholder="Ex.: NF 1234, caminhão 2"></label>
       <button class="pri" type="submit">Lançar</button>
@@ -161,12 +161,23 @@ dialog::backdrop{background:#0008}
   <div class="db">
     <div class="nums">
       <div><b id="nEst">0</b><span>em estoque</span></div>
-      <div><b id="nEnt">0</b><span>entrada</span></div>
+      <div><b id="nEnt">0</b><span>total recebido</span></div>
       <div><b id="nCon">0</b><span>consumo</span></div>
       <div><b id="nSai">0</b><span>saída</span></div>
     </div>
     <div class="meter" id="meter" title="Entregue em relação aos 28 previstos"></div>
     <p style="font-size:13px;color:var(--mute);margin:6px 0 0" id="mTxt"></p>
+    <form id="fm" autocomplete="off">
+      <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrega</button><button type="button" data-t="estoque" aria-pressed="false">Contagem de estoque</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
+      <div class="grid">
+        <label><span id="fQtdL">Quantidade entregue (sacos)</span><input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
+        <label>Data<input id="fData" type="date" required></label>
+        <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução)</option></select></label>
+        <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
+        <button class="pri" type="submit" id="fBtn">Registrar entrega</button>
+      </div>
+      <p id="fCalc" style="margin:8px 0 0;font-size:14px;color:var(--mute)" hidden></p><p class="err" id="fErr" role="status"></p>
+    </form>
     <form id="formPrevisao" hidden>
       <label><span id="rotuloPrevisao">Consumo previsto</span>
         <input id="qPrevisao" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" placeholder="Sem previsão" required>
@@ -177,17 +188,6 @@ dialog::backdrop{background:#0008}
     <div class="sitbox"><h3 style="font-size:20px">Situação da casa</h3>
       <div class="tipos" id="sts" style="margin:8px 0 4px"><button type="button" data-s="nao" aria-pressed="false">Não iniciada</button><button type="button" data-s="andamento" aria-pressed="false">Em andamento</button><button type="button" data-s="concluida" aria-pressed="false">Concluída</button></div>
       <p id="stInfo" style="font-size:14px;color:var(--mute);margin:4px 0 0"></p><div id="perBox" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><h3 id="pTitulo" style="font-size:20px">Perda de sacos</h3><p id="pAjuda" style="font-size:14px;color:var(--mute);margin:2px 0 8px">Sacos que empedraram, rasgaram ou molharam e não podem mais ser usados. Saem do estoque do lote e não contam como consumo.</p><div class="grid"><label><span id="pQtdL">Sacos perdidos</span><input id="pQtd" type="number" min="0.01" step="any" inputmode="decimal"></label><label>Motivo<select id="pMot"><option>Empedrou</option><option>Saco rasgado</option><option>Molhou</option><option>Outro</option></select></label><button type="button" id="pBtn">Lançar perda</button></div><p id="pInfo" style="font-size:14px;color:var(--mute);margin:6px 0 0"></p><p class="err" id="pErr"></p></div></div>
-    <form id="fm" autocomplete="off">
-      <div class="tipos" id="tipos"><button type="button" data-t="entrada" aria-pressed="true">Entrada</button><button type="button" data-t="estoque" aria-pressed="false">Estoque</button><button type="button" data-t="saida" aria-pressed="false">Saída</button></div>
-      <div class="grid">
-        <label><span id="fQtdL">Sacos</span><input id="fQtd" type="number" min="0.01" step="any" required inputmode="decimal"></label>
-        <label>Data<input id="fData" type="date" required></label>
-        <label id="lDest" hidden>Transferir para<select id="fDest"><option value="">Não transferir (devolução)</option></select></label>
-        <label style="grid-column:1/-1">Observação<input id="fObs" placeholder="Ex.: equipe do João, forro da sala"></label>
-        <button class="pri" type="submit" id="fBtn">Lançar entrada</button>
-      </div>
-      <p id="fCalc" style="margin:8px 0 0;font-size:14px;color:var(--mute)" hidden></p><p class="err" id="fErr"></p>
-    </form>
     <h3 style="font-size:22px;margin:8px 0 6px">Histórico do lote</h3>
     <label class="filtro-dia" for="histDia">Dia dos lançamentos do lote</label>
     <select class="filtro-dia" id="histDia" aria-controls="hist" disabled><option value="recente">Dia mais recente</option></select>
@@ -539,10 +539,22 @@ function abrir(k,diaInicial='recente'){
   if(!stats[k])return;aberto=k;
   $('fErr').textContent='';$('pErr').textContent='';$('erroPrevisao').textContent='';$('pQtd').value='';$('fQtd').value='';$('fObs').value='';$('fData').value=hoje();
   $('fDest').innerHTML='<option value="">Não transferir (devolução)</option>'+KEYS.filter(x=>x!==k).map(x=>`<option>${x}</option>`).join('');
-  setTipo(stats[k].est>0?'estoque':'entrada');drawLote(diaInicial);
+  setTipo('entrada');drawLote(diaInicial);
   if(!$('dlg').open)$('dlg').showModal();
 }
-function setTipo(t){tipo=t;$('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('lDest').hidden=t!=='saida';$('fBtn').textContent=t==='estoque'?'Lançar contagem':'Lançar '+NOME[t].toLowerCase();$('fQtdL').textContent=t==='estoque'?`Quantidade no lote (${unidadeMaterial})`:`Quantidade (${unidadeMaterial})`;$('fQtd').min=t==='estoque'?'0':'0.01';prevCalc();if(t==='entrada'&&!$('fQtd').value&&aberto){const f=r2(previstoLote(aberto)-stats[aberto].ent);if(f>0)$('fQtd').placeholder=f+' faltando'}else $('fQtd').placeholder=''}
+function setTipo(t){
+  const campo=$('fQtd');
+  if(tipo!==t){campo.value='';$('fErr').textContent=''}
+  tipo=t;
+  const entrega=t==='entrada',contagem=t==='estoque';
+  $('tipos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  $('lDest').hidden=t!=='saida';
+  $('fBtn').textContent=entrega?'Registrar entrega':contagem?'Lançar contagem':'Lançar saída';
+  const rotulo=entrega?'Quantidade entregue':contagem?'Quantidade contada':'Quantidade de saída';
+  $('fQtdL').textContent=`${rotulo} (${unidadeMaterial})`;
+  campo.min=contagem?'0':'0.01';
+  prevCalc();
+}
 $('tipos').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTipo(b.dataset.t)});
 $('dClose').addEventListener('click',()=>$('dlg').close());
 $('dlg').addEventListener('close',()=>{aberto=null});
@@ -552,7 +564,7 @@ function prevCalc(){const p=$('fCalc');if(tipo!=='estoque'||!aberto){p.hidden=tr
 $('fQtd').addEventListener('input',prevCalc);$('fData').addEventListener('input',prevCalc);
 $('fm').addEventListener('submit',async e=>{
   e.preventDefault();if(tipo==='estoque'){const v=$('fQtd').value,d=$('fData').value,k=aberto;if(v===''||!(numQ(v)>=0))return $('fErr').textContent='Informe quanto material há no lote.';if(!d)return $('fErr').textContent='Informe a data.';const r=consumoContagem(k,numQ(v),d,$('fObs').value.trim().slice(0,200));if(r.erro)return $('fErr').textContent='Não lançado: '+r.erro;if(!r.mov)return $('fErr').textContent='Nenhum consumo: a contagem bate com o saldo do lote.';$('fBtn').disabled=true;$('fErr').textContent='';try{await lancar([r.mov]);$('fQtd').value='';$('fObs').value='';prevCalc()}catch(er){$('fErr').textContent=er.message}$('fBtn').disabled=false;return}const q=Math.round(parseFloat(String($('fQtd').value).replace(',','.'))*100)/100,d=$('fData').value,obs=$('fObs').value.trim().slice(0,200),k=aberto;
-  if(!(q>0))return $('fErr').textContent='Informe a quantidade de sacos.';
+  if(!(q>0))return $('fErr').textContent='Informe a quantidade de material.';
   if(!d)return $('fErr').textContent='Informe a data.';
   if(tipo!=='entrada'&&q>stats[k].est)return $('fErr').textContent=`Estoque insuficiente: o lote tem ${fmt(stats[k].est)} ${unidadeMaterial}.`;
   const lista=[{lote:k,tipo,qtd:q,data:d,obs}];
@@ -574,7 +586,9 @@ $('sts').addEventListener('click',async e=>{const b=e.target.closest('button');i
 $('modo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.m;$('modo').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('legEst').hidden=modo!=='est';$('legObra').hidden=modo!=='obra';drawMap()});
 $('bTipo').addEventListener('change',()=>{
   const tipo=$('bTipo').value,st=tipo.startsWith('st:'),plan=tipo==='previsao';
-  $('bQtdL').textContent=plan?`Consumo previsto por lote (${unidadeMaterial})`:tipo==='estoque'?`Quantidade contada por lote (${unidadeMaterial})`:`Quantidade por lote (${unidadeMaterial})`;
+  const rotulo=plan?'Consumo previsto':tipo==='estoque'?'Quantidade contada':'Quantidade entregue';
+  $('bQtdL').textContent=`${rotulo} por lote (${unidadeMaterial})`;
+  $('bQtd').value='';
   $('bQtd').min=plan||tipo==='estoque'?'0':'0.01';
   $('bQtd').closest('label').hidden=st;
   $('bData').closest('label').hidden=plan;
@@ -727,8 +741,7 @@ function configurarMaterial(){
   $('kSemL').textContent=unidadeMaterial+' consumidos na semana';
   $('kPlanCard').hidden=false;
   $('bPrevOpt').hidden=false;
-  $('bQtdL').textContent='Quantidade por lote ('+unidadeMaterial+')';
-  $('bQtd').value='';
+  $('bQtdL').textContent='Quantidade entregue por lote ('+unidadeMaterial+')';
   $('formPrevisao').hidden=false;
   $('rotuloPrevisao').textContent='Consumo previsto ('+unidadeMaterial+')';
   $('pTitulo').textContent='Perda de material';
