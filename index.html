@@ -47,11 +47,21 @@ button{cursor:pointer}
 .banner{margin-top:12px;padding:10px 14px;border-left:4px solid var(--prog);background:var(--panel);font-size:15px}
 .banner[hidden]{display:none}
 /* corpo */
-.main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+.main{margin-top:16px;padding-inline-start:max(0px,calc(48px - max(2.5vw,12px)))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px}
-aside.card{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.btn.activity-handle{position:fixed;z-index:16;left:0;top:50%;transform:translateY(-50%);width:44px;min-height:56px;padding:0;justify-content:center;border-radius:0 8px 8px 0;font-size:30px;line-height:1}
+.activity-drawer{position:fixed;inset:0 auto auto 0;width:min(380px,calc(100% - 28px));max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;color:var(--ink);overflow:hidden;border-radius:0 12px 12px 0}
+.activity-drawer[open]{display:flex;flex-direction:column}
+.activity-drawer::backdrop{background:rgb(0 0 0/.4)}
+.activity-drawer .list{min-height:0;overscroll-behavior:contain}
+html:has(.activity-drawer[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .activity-drawer[open]{animation:activity-slide-in .22s ease-out}
+ @keyframes activity-slide-in{from{transform:translateX(-100%)}}
+}
 .ahead{padding:14px 14px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
-.ahead h2{margin:0;font-size:20px;display:flex;justify-content:space-between;align-items:center}
+.ahead h2{margin:0;font-size:20px}
+.ahead-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
 input[type=search],input[type=date],select,textarea{min-height:44px;font-size:16px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);padding:0 12px;width:100%}
 textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -167,7 +177,6 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .acc{margin:0;padding:0}.acc .bt{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.acc .btn{min-height:38px;padding:0 12px;font-size:14px}
 .banner .btn{margin-left:8px;min-height:38px}.btn[hidden],.who[hidden]{display:none}
 @media(max-width:1500px){.stamp{grid-template-columns:minmax(0,1fr)}.stamp .acts{justify-content:flex-start;align-items:center}}
-.only-m{display:none}
 .cron{margin-top:12px;padding:10px 12px;border-left:4px solid var(--line);background:var(--bg);border-radius:0 6px 6px 0;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 18px}
 .overview{margin-top:12px;padding:0 14px}
 .overview[open]{padding-bottom:14px}
@@ -185,9 +194,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fc b{display:block;font:700 26px/1.1 "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}.fc span{font-size:13px;color:var(--mute)}
 #cTab tr{cursor:pointer}#cTab tr:hover td{background:var(--chip)}
 @media(max-width:600px){.fc{grid-template-columns:minmax(0,1fr)}.fc div{border-right:0;border-bottom:1px solid var(--line)}}
-@media(max-width:980px){.main{grid-template-columns:minmax(0,1fr)}
- aside.card{position:fixed;z-index:22;inset:0;max-height:none;border-radius:0;display:none}
- aside.card.on{display:flex}.only-m{display:inline-flex}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.stamp{grid-template-columns:minmax(0,1fr)}.stamp .acts{justify-content:flex-start}
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}
  .board,.sec{padding:14px 12px}.sheet{top:auto;max-height:86%;width:100%;border-left:0;border-top:2px solid var(--ink);border-radius:12px 12px 0 0}
@@ -310,9 +317,10 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
  </details>
 
  <div class="main">
-  <aside class="card" id="aside" aria-label="Serviços">
+  <button class="btn pri activity-handle" type="button" aria-label="Abrir atividades de produção" aria-haspopup="dialog" aria-controls="aside"><span aria-hidden="true">›</span></button>
+  <dialog class="card activity-drawer" id="aside" aria-labelledby="activities-title">
    <div class="ahead">
-    <h2>Serviços <span class="hint" id="nAct"></span><button class="btn only-m" id="bCloseL" type="button" aria-label="Fechar lista">Fechar</button></h2>
+    <div class="ahead-title"><h2 id="activities-title">Serviços <span class="hint" id="nAct"></span></h2><button class="btn" type="button" data-close-drawer autofocus>Fechar</button></div>
     <input type="search" id="q" placeholder="Buscar serviço" aria-label="Buscar serviço">
     <div class="chips" id="flt" role="group" aria-label="Filtrar serviços">
      <button class="chip" data-f="exec" aria-pressed="true">Em execução</button>
@@ -322,14 +330,13 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
     </div>
    </div>
    <div class="list" id="list"></div>
-  </aside>
+  </dialog>
 
   <section class="card board idle" id="pBoard" aria-label="Mapa de produção">
-   <div class="idle-msg"><div class="idle-ic"></div><h2>Escolha um serviço</h2><p>Selecione um serviço na lista para ver o mapa de produção, os prazos e o andamento casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('aside').classList.add('on')">Escolher serviço</button></div>
+   <div class="idle-msg"><div class="idle-ic"></div><h2>Escolha um serviço</h2><p>Selecione um serviço na lista para ver o mapa de produção, os prazos e o andamento casa a casa.</p><button class="btn pri" type="button" aria-haspopup="dialog" aria-controls="aside">Escolher serviço</button></div>
    <div class="bhead">
     <div>
-     <button class="btn only-m" id="bOpenL" type="button" style="margin-bottom:10px">Trocar serviço</button>
-     <h2 id="aName">–</h2>
+     <h2 id="aName" tabindex="-1">–</h2>
     </div>
     <div class="big" id="aBig">–</div>
    </div>
@@ -673,18 +680,19 @@ function fvLot(l){const f=FV.fvs[fcur],i=LI[l],k=f.s[i]||'0',st=FST[k];const d=f
  const gv=document.createElement('div');gv.id='gessoView';gv.hidden=true;$('#tabs').after(gv);const fitG=sc=>{const f=gv.querySelector('iframe');if(!f||gv.hidden)return;try{const d=f.contentDocument;if(d&&d.body&&f.contentWindow.location.href!=='about:blank'){const h=Math.ceil(d.body.getBoundingClientRect().height);if(h>80&&Math.abs(h-f.offsetHeight)>1)f.style.height=h+'px';const r=f.getBoundingClientRect(),bar=($('#tabs').offsetHeight||0)+24,top=Math.max(0,r.top),bot=Math.min(innerHeight-bar,r.bottom);d.documentElement.style.setProperty('--vt',Math.max(0,-r.top)+'px');d.documentElement.style.setProperty('--vh',Math.max(220,bot-top)+'px')}}catch(e){}if(sc){const y=gv.getBoundingClientRect().top+scrollY;scrollTo(0,Math.max(0,y))}};addEventListener('resize',()=>fitG(false));addEventListener('scroll',()=>fitG(false),{passive:true});
  window.gessoTab=on=>{gv.hidden=!on;document.documentElement.classList.toggle('gon',on);{const ft=[...document.querySelectorAll('.wrap>p.hint')].pop();if(ft)ft.hidden=on}if(on&&!gv.firstChild){gv.innerHTML='<iframe src="gesso/?embed=1" title="Estoque de materiais" scrolling="no" style="display:block;width:100%;height:900px;border:0;margin-top:8px;overflow:hidden"></iframe>';const f=gv.firstChild;const hk=()=>{try{const w=f.contentWindow,d=f.contentDocument;if(!w||w.__hk||w.location.href==='about:blank'||d.readyState==='loading'||!d.body)return;w.__hk=1;new ResizeObserver(()=>fitG(false)).observe(d.body);fitG(false)}catch(e){}};f.addEventListener('load',()=>{hk();fitG(false)});const iv=setInterval(()=>{hk();try{if(f.contentWindow.__hk)clearInterval(iv)}catch(e){}},300)}if(on)requestAnimationFrame(()=>fitG(true))};
  const v=document.createElement('div');v.id='fvsView';v.hidden=true;
- v.innerHTML=`<div class="main"><aside class="card" id="fvAside" aria-label="FVS"><div class="ahead"><h2>FVS <span class="hint" id="fvN"></span><button class="btn only-m" id="fvClose" type="button">Fechar</button></h2><p class="hint" style="margin:0">Situação das fichas no Construpoint, casa a casa.</p></div><div class="list" id="fvList"></div></aside>
- <section class="card board idle" id="fvBoard" aria-label="Mapa de conferências"><div class="idle-msg"><div class="idle-ic"></div><h2>Escolha uma FVS</h2><p>Selecione uma FVS na lista para ver no mapa a situação das fichas casa a casa.</p><button class="btn pri only-m" type="button" onclick="document.getElementById('fvAside').classList.add('on')">Escolher FVS</button></div><div class="bhead"><div><button class="btn only-m" id="fvOpen" type="button" style="margin-bottom:10px">Trocar FVS</button><h2 id="fvName">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
+ v.innerHTML=`<div class="main">
+ <button class="btn pri activity-handle" type="button" aria-label="Abrir atividades de conferência" aria-haspopup="dialog" aria-controls="fvAside"><span aria-hidden="true">›</span></button>
+ <dialog class="card activity-drawer" id="fvAside" aria-labelledby="fv-activities-title"><div class="ahead"><div class="ahead-title"><h2 id="fv-activities-title">FVS <span class="hint" id="fvN"></span></h2><button class="btn" type="button" data-close-drawer autofocus>Fechar</button></div><p class="hint" style="margin:0">Situação das fichas no Construpoint, casa a casa.</p></div><div class="list" id="fvList"></div></dialog>
+ <section class="card board idle" id="fvBoard" aria-label="Mapa de conferências"><div class="idle-msg"><div class="idle-ic"></div><h2>Escolha uma FVS</h2><p>Selecione uma FVS na lista para ver no mapa a situação das fichas casa a casa.</p><button class="btn pri" type="button" aria-haspopup="dialog" aria-controls="fvAside">Escolher FVS</button></div><div class="bhead"><div><h2 id="fvName" tabindex="-1">–</h2><div class="meta" id="fvMeta"></div></div><div class="big" id="fvBig">–</div></div>
  <div class="tools"><div class="chips" id="fvQd" role="group" aria-label="Quadra"><button class="chip" data-q="T" aria-pressed="true">Todas</button><button class="chip" data-q="A" aria-pressed="false">Quadra A</button><button class="chip" data-q="B" aria-pressed="false">Quadra B</button><button class="chip" data-q="C" aria-pressed="false">Quadra C</button><button class="chip" data-q="D" aria-pressed="false">Quadra D</button></div></div>
  <div class="mapwrap" id="fvMw"><svg id="fvMap" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Mapa de conferências"></svg></div>
  <div class="legend" id="fvLeg"></div><p class="hint" style="margin:10px 0 0">Toque em um lote para ver todas as FVS daquela casa.</p><p class="hint" id="fvSrc" style="margin:6px 0 0"></p></section></div>`;
  $('#overview').before(v);
  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)setTab(b.dataset.t)});
- $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;fcur=+b.dataset.i;fchosen=true;$('#fvBoard').classList.remove('idle');renderFvs();$('#fvAside').classList.remove('on')});
+ $('#fvList').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;$('#fvAside').close();fcur=+b.dataset.i;fchosen=true;$('#fvBoard').classList.remove('idle');renderFvs();$('#fvName').focus({preventScroll:true})});
  $('#fvQd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fquad=b.dataset.q;document.querySelectorAll('#fvQd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderFvs()});
  $('#fvMap').addEventListener('click',e=>{const g=e.target.closest('.lot');if(g)fvLot(g.dataset.l)});
  $('#fvMap').addEventListener('keydown',e=>{const g=e.target.closest('.lot');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();fvLot(g.dataset.l)}});
- $('#fvOpen').onclick=()=>$('#fvAside').classList.add('on');$('#fvClose').onclick=()=>$('#fvAside').classList.remove('on');
  addEventListener('resize',()=>{if(ftab==='fvs'){clearTimeout(window.__fz);window.__fz=setTimeout(renderFvsMap,150)}});
  fetch('fvs.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.fvs){FV=j;const i=j.fvs.findIndex(x=>/calhas/i.test(x.n));fcur=i>=0?i:0;if(ftab==='fvs')renderFvs()}}).catch(()=>{});
  let t0='prod';try{t0=localStorage.getItem('lvTab')||'prod'}catch(e){}if(t0==='fvs'||t0==='gesso')setTab(t0);
@@ -696,11 +704,18 @@ function modal(title,html,btns){$('#mT').textContent=title;$('#mB').innerHTML=ht
  btns.forEach(([lb,fn],i)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(i===btns.length-1?' pri':'');b.textContent=lb;b.onclick=async()=>{$('#modal').hidden=true;if(fn)await fn()};f.appendChild(b)});$('#modal').hidden=false;f.lastChild&&f.lastChild.focus()}
 function useCap(n){try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}}
 function setSync(k,txt){$('#sync').innerHTML=`<span class="dot ${k}"></span><span>${esc(txt)}</span>`}
-function select(id){cur=AI[id];chosen=true;$('#pBoard').classList.remove('idle');if(openLot)closeSheet();if(multi)setMulti(false);renderAll();$('#aside').classList.remove('on')}
+function select(id){cur=AI[id];chosen=true;$('#pBoard').classList.remove('idle');if(openLot)closeSheet();if(multi)setMulti(false);renderAll()}
 function renderAll(){cronAll();renderList();renderHead();renderMap();renderKpis();renderPeriod();renderLog();if(openLot)renderSheet()}
 
 /* ---------- eventos ---------- */
-$('#list').addEventListener('click',e=>{const b=e.target.closest('.it');if(b)select(b.dataset.id)});
+document.querySelectorAll('.activity-drawer').forEach(drawer=>{
+ document.querySelectorAll(`[aria-controls="${drawer.id}"]`).forEach(opener=>{
+  opener.addEventListener('click',()=>drawer.showModal());
+ });
+ drawer.querySelector('[data-close-drawer]').addEventListener('click',()=>drawer.close());
+ drawer.addEventListener('click',e=>{if(e.target===drawer&&e.clientX>=drawer.getBoundingClientRect().right)drawer.close()});
+});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.it');if(!b)return;$('#aside').close();select(b.dataset.id);$('#aName').focus({preventScroll:true})});
 $('#flt').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#flt .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderList()});
 $('#q').addEventListener('input',e=>{qtxt=norm(e.target.value);if(qtxt&&filt!=='all'){filt='all';document.querySelectorAll('#flt .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f==='all'))}renderList()});
 $('#qd').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;quad=b.dataset.q;document.querySelectorAll('#qd .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderMap()});
@@ -716,13 +731,12 @@ $('#sSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#sRev').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sv.r=b.dataset.v;renderSheet()});
 $('#sSave').onclick=saveSheet;$('#sX').onclick=closeSheet;$('#scrim').onclick=closeSheet;
 $('#sAll').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=openLot;cur=AI[b.dataset.id];renderAll();openSheet(l)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(openLot)closeSheet();else if($('#aside').classList.contains('on'))$('#aside').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('.activity-drawer[open]')){if(!$('#modal').hidden)$('#modal').hidden=true;else if(openLot)closeSheet()}});
 $('#goLot').addEventListener('change',e=>{const l=e.target.value;if(!l)return;const q=l[0];quad=q;document.querySelectorAll('#qd .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.q===q));openSheet(l);e.target.value=''});
 $('#pFrom').onchange=e=>{st.from=e.target.value;document.querySelectorAll('#pQuick .chip').forEach(b=>b.setAttribute('aria-pressed',false));renderPeriod()};
 $('#pTo').onchange=e=>{st.to=e.target.value;document.querySelectorAll('#pQuick .chip').forEach(b=>b.setAttribute('aria-pressed',false));renderPeriod()};
 $('#pQuick').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setRange(b.dataset.p)});
 $('#bCopy').onclick=async()=>{const t=[`Produção ${brF(st.from)} a ${brF(st.to)} · Levitti Promissão`,...periodRows.map(([a,ls])=>`• ${a.name}: ${ls.length} (${ls.join(', ')})`)].join('\n');try{await navigator.clipboard.writeText(t);toast('Relatório copiado.')}catch(e){modal('Copie o relatório',`<textarea style="min-height:220px" readonly>${esc(t)}</textarea>`,[['Fechar',null]])}};
-$('#bOpenL').onclick=()=>{$('#aside').classList.add('on');$('#q').focus()};$('#bCloseL').onclick=()=>$('#aside').classList.remove('on');
 $('#bImp').onclick=()=>{if(!canWrite){needAccess();return}$('#fImp').click()};$('#fImp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)doImport(f)};
 $('#bExp').onclick=doExport;
 
@@ -850,7 +864,7 @@ $('#bAuth').onclick=async()=>{if(!sb){toast('O banco de dados ainda não está c
 <script>/* janelas acompanham o zoom de pinça do celular */(()=>{const vv=window.visualViewport;const o=document.createElement('div');o.id='ovl';document.body.appendChild(o);['scrim','sheet','modal','toast'].forEach(i=>{const e=document.getElementById(i);if(e)o.appendChild(e)});const f=()=>{if(!vv)return;const s=vv.scale||1;if(s<1.01){o.style.width=o.style.height=o.style.transform='';return}o.style.width=vv.width*s+'px';o.style.height=vv.height*s+'px';o.style.transform='translate('+vv.offsetLeft+'px,'+vv.offsetTop+'px) scale('+(1/s)+')'};if(vv){vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}f()})()</script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script>(()=>{const tg=()=>{const s=document.querySelector('.stamp'),t=document.getElementById('tabs');return s?s.getBoundingClientRect().bottom+scrollY+(t?parseFloat(getComputedStyle(t).marginTop)||0:0):0};const last=new WeakMap();
-document.addEventListener('scroll',e=>{const el=e.target;if(!el||!el.matches||!el.matches('#list,#mw,#log,#fvList,#fvMw'))return;const y=el.scrollTop,p=last.get(el)||0;last.set(el,y);if(y<=p)return;const a=el.closest('aside');if(a&&getComputedStyle(a).position==='fixed')return;const t=tg();if(t-scrollY>1)scrollTo({top:t,behavior:'smooth'})},{capture:true,passive:true});
+document.addEventListener('scroll',e=>{const el=e.target;if(!el||!el.matches||!el.matches('#mw,#log,#fvMw'))return;const y=el.scrollTop,p=last.get(el)||0;last.set(el,y);if(y<=p)return;const t=tg();if(t-scrollY>1)scrollTo({top:t,behavior:'smooth'})},{capture:true,passive:true});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#tabs button[data-t]');if(b&&b.dataset.t!=='gesso')requestAnimationFrame(()=>{const t=tg();if(scrollY>t)scrollTo(0,t)})},true)})();</script>
 <script>(()=>{const ic={prod:'<svg viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10h-5.5v-6h-5v6z"/></svg>',fvs:'<svg viewBox="0 0 24 24"><rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 13l2.5 2.5 4.5-5"/></svg>',gesso:'<svg viewBox="0 0 24 24"><path d="M5 8.5h14l-1.3 11.6a1 1 0 0 1-1 .9H7.3a1 1 0 0 1-1-.9z"/><path d="M8.5 8.5 10 4h4l1.5 4.5M9 13h6"/></svg>',menu:'<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'};
 const go=()=>{const t=document.getElementById('tabs'),a=document.querySelector('.stamp .acts');if(!t||!a)return requestAnimationFrame(go);
