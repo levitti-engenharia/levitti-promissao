@@ -1,7 +1,7 @@
 /* Produção Levitti: app instalável que também funciona sem internet.
    Guarda a última versão das páginas e das bibliotecas (Supabase, fontes, leitor de planilha)
    e usa a cópia guardada quando não há sinal. O banco de dados (Supabase) nunca passa por aqui. */
-const CACHE = 'levitti-v2';
+const CACHE = 'levitti-v3';
 const EXT = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 const BASE = ['./', './index.html', './fvs.json', './manifest.webmanifest', './gesso/', './gesso/?embed=1'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(BASE.map(u => c.add(u).catch(() => {}))))); });
