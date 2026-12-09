@@ -415,11 +415,11 @@ function calc(){
   for(const m of movs){const s=stats[m.lote];if(!s)continue;const q=+m.qtd||0;if(m.tipo==='entrada')s.ent+=q;else if(m.tipo==='consumo')s.con+=q;else if(m.tipo==='saida')s.sai+=q;else if(m.tipo==='perda')s.per+=q}
   for(const k in stats){const s=stats[k];for(const f of ['ent','con','sai','per'])s[f]=Math.round(s[f]*100)/100;s.est=Math.round((s.ent-s.con-s.sai-s.per)*100)/100}
 }
-function calcularSaldoCaixas(movimentos){
+function movimentosComSaldo(movimentos){
   let area=0, caixas=0;
-  for(const m of movimentos){
+  return movimentos.map(m=>{
     const sinal=m.tipo==='entrada'?1:-1;
-    area=r2(area+sinal*+m.qtd);
+    area=r2(area+sinal*(+m.qtd||0));
     if(area===0){
       caixas=0;
     }else if(m.areaCaixasContadas!==null){
@@ -428,8 +428,8 @@ function calcularSaldoCaixas(movimentos){
       const saldo=Number((caixas+sinal*m.qtdCaixas).toFixed(6));
       caixas=saldo>0?saldo:null;
     }else caixas=null;
-  }
-  return caixas;
+    return {m,area,caixas};
+  });
 }
 const fmtCaixasRegistradas=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:6});
 const corE=e=>e<=0?'var(--empty)':!ehGesso?'var(--b2)':e<10?'var(--b1)':e<28?'var(--b2)':'var(--b3)';
@@ -582,27 +582,35 @@ function diaDoHistorico(id,movimentos,rotuloTodos,escolha){
   return campo.value==='recente'?recente:campo.value;
 }
 
+function quantidadeNoHistorico(m,comSinal=false){
+  const emCaixas=usaCaixas&&m.qtdCaixas!==null;
+  const contagem=emCaixas&&m.areaCaixasContadas!==null;
+  const sinal=comSinal&&!contagem?(m.tipo==='entrada'?'+':'−'):'';
+  if(emCaixas)return sinal+fmtCaixasRegistradas(m.qtdCaixas)+' caixas';
+  return sinal+fmt(+m.qtd||0)+(usaCaixas?' m²':'');
+}
+
 function drawUlt(){
   const dia=diaDoHistorico('ultDia',movs,'Últimos 25 lançamentos');
   const ordenados=movs.filter(m=>dia==='todos'||m.data===dia).sort((a,b)=>ordem(b,a));
   const ult=dia==='todos'?ordenados.slice(0,25):ordenados;
   $('ultVazio').hidden=ult.length>0;
-  $('ult').innerHTML=ult.map(m=>`<tr><td>${br(m.data)}</td><td><a href="#" data-k="${esc(m.lote)}" data-dia="${esc(m.data)}" style="color:inherit;font-weight:600">${esc(m.lote)}</a></td><td class="tg ${esc(m.tipo)}">${nomeMovimento(m)||esc(m.tipo)}</td><td class="n">${fmt(+m.qtd||0)}</td><td>${esc(m.obs)}</td></tr>`).join('');
+  $('ult').innerHTML=ult.map(m=>`<tr><td>${br(m.data)}</td><td><a href="#" data-k="${esc(m.lote)}" data-dia="${esc(m.data)}" style="color:inherit;font-weight:600">${esc(m.lote)}</a></td><td class="tg ${esc(m.tipo)}">${m.areaCaixasContadas!==null?'Contagem':nomeMovimento(m)||esc(m.tipo)}</td><td class="n">${quantidadeNoHistorico(m)}</td><td>${esc(m.obs)}</td></tr>`).join('');
 }
 
 function drawLote(diaInicial){
   const k=aberto,s=stats[k],l=LOTS.find(x=>x.k===k);
   $('dTit').textContent='Lote '+k;$('dSub').textContent='Quadra '+l.q+' · lote '+pad(l.n);
   const ms=movs.filter(m=>m.lote===k).sort(ordem);
-  const caixas=usaCaixas?calcularSaldoCaixas(ms):null;
+  const historico=movimentosComSaldo(ms);
+  const ultimo=historico.at(-1);
+  const caixas=usaCaixas&&ultimo?.m.qtdCaixas!=null?ultimo.caixas:null;
   if(caixas!==null){
     $('nEst').textContent=fmtCaixasRegistradas(caixas);
     $('nEstL').textContent='caixas em estoque';
   }else{
-    const rendimento=lerRendimentoSaldo();
-    const saldoExibido=rendimento?s.est/rendimento:s.est;
-    $('nEst').textContent=rendimento&&saldoExibido>0&&saldoExibido<0.001?'< 0,001':fmt(saldoExibido);
-    $('nEstL').textContent=rendimento?'caixas equivalentes em estoque':usaCaixas?'m² em estoque':'em estoque';
+    $('nEst').textContent=fmt(s.est);
+    $('nEstL').textContent=usaCaixas?'m² em estoque':'em estoque';
   }
   $('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);$('pInfo').textContent=s.per>0?`Perda acumulada neste lote: ${fmt(s.per)} ${unidadeMaterial}.`:'';
   const previsto=previstoLote(k);
@@ -622,12 +630,16 @@ function drawLote(diaInicial){
   let info=si&&si.s!=='nao'?`${SNOME[st]} desde ${br(si.data)}${quem(si.por)?' · marcado por '+quem(si.por):''}.`:'Casa ainda não iniciada.';
   if(st==='concluida'&&s.est>0)info+=` Atenção: ainda há ${fmt(s.est)} ${unidadeMaterial} neste lote. Lance saída ou transfira para outro lote.`;
   $('stInfo').textContent=info;
-  let saldo=0;
   const dia=diaDoHistorico('histDia',ms,'Todos os dias',diaInicial);
-  const rows=ms.map(m=>{const q=+m.qtd||0;saldo=r2(saldo+(m.tipo==='entrada'?q:-q));return{m,saldo}})
-    .filter(({m})=>dia==='todos'||m.data===dia).reverse();
+  const rows=historico.filter(({m})=>dia==='todos'||m.data===dia).reverse();
   $('histVazio').hidden=rows.length>0;
-  $('hist').innerHTML=rows.map(({m,saldo})=>`<tr><td>${br(m.data)}</td><td class="tg ${esc(m.tipo)}">${nomeMovimento(m)||''}</td><td class="n">${m.tipo==='entrada'?'+':'−'}${fmt(+m.qtd||0)}</td><td class="n">${fmt(saldo)}</td><td>${esc(m.obs)}</td><td>${esc(quem(m.por))}</td><td>${podeEscrever&&estoqueCarregado?`<button class="del" data-del="${esc(m.id)}">Excluir</button>`:''}</td></tr>`).join('');
+  $('hist').innerHTML=rows.map(({m,area,caixas})=>{
+    const saldo=usaCaixas&&m.qtdCaixas!==null&&caixas!==null
+      ?fmtCaixasRegistradas(caixas)+' caixas'
+      :fmt(area)+(usaCaixas?' m²':'');
+    const nome=m.areaCaixasContadas!==null?'Contagem':nomeMovimento(m)||'';
+    return `<tr><td>${br(m.data)}</td><td class="tg ${esc(m.tipo)}">${nome}</td><td class="n">${quantidadeNoHistorico(m,true)}</td><td class="n">${saldo}</td><td>${esc(m.obs)}</td><td>${esc(quem(m.por))}</td><td>${podeEscrever&&estoqueCarregado?`<button class="del" data-del="${esc(m.id)}">Excluir</button>`:''}</td></tr>`;
+  }).join('');
   resolverNomes([...new Set(rows.map(({m})=>m.por).concat(si?.por||[]).filter(Boolean))]);
 }
 
@@ -957,7 +969,7 @@ function configurarMaterial(){
   $('legEst').innerHTML='<span><i style="background:var(--empty)"></i>Sem estoque</span><span><i style="background:var(--b2)"></i>Com estoque</span>';
   $('legObra').lastElementChild.textContent='Número grande = saldo do lote';
   $('legQuadras').innerHTML='<span style="color:var(--b3)">■</span> consumido · <span style="color:var(--b2)">■</span> em estoque';
-  for(const corpo of ['hist','ult'])$(corpo).closest('table').tHead.querySelector('th.n').textContent=unidadeMaterial;
+  for(const corpo of ['hist','ult'])$(corpo).closest('table').tHead.querySelector('th.n').textContent=usaCaixas?'Quantidade':unidadeMaterial;
 }
 
 // ---- entregas para a obra inteira ----
