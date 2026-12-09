@@ -48,7 +48,20 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .rendimento-caixas summary{cursor:pointer;color:var(--acc);padding:5px 0}
 .rendimento-caixas label{display:grid;gap:4px;margin-top:4px;color:var(--mute)}
 .rendimento-caixas input{width:100%;min-width:0;max-width:150px}
-.materiais{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.material-handle{position:fixed;z-index:16;left:0;top:50%;transform:translateY(-50%);width:44px;min-height:56px;padding:0;border-radius:0 8px 8px 0;font-size:30px;line-height:1}
+.material-atual{display:none;margin:0 0 10px;font-size:20px}
+.embed .material-atual{display:block}
+.embed .material-handle{display:none}
+html #gavetaMateriais{position:fixed;inset:0 auto auto 0;width:min(380px,calc(100% - 28px));max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border-radius:0 12px 12px 0}
+#gavetaMateriais[open]{display:flex;flex-direction:column}
+.materiais-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;border-bottom:1px solid var(--line)}
+.materiais{display:grid;align-content:start;gap:6px;padding:8px;overflow:auto;overscroll-behavior:contain}
+html:has(#gavetaMateriais[open]){overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+  #gavetaMateriais[open]{animation:entrada-gaveta-materiais .22s ease-out}
+  @keyframes entrada-gaveta-materiais{from{transform:translateX(-100%)}}
+}
+html:not(.embed) .band{padding-left:max(4vw,48px)}
 .materiais a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
 .materiais a[aria-current=page]{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 #formPrevisao{margin:12px 0;display:flex;align-items:end;gap:8px;flex-wrap:wrap}
@@ -65,8 +78,13 @@ html.embed *{scrollbar-width:none;-ms-overflow-style:none}
 html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:calc(var(--vt,0px) + 12px);left:50%;transform:translateX(-50%);margin:0;max-height:calc(var(--vh,90vh) - 24px)}html.embed *::-webkit-scrollbar{display:none;width:0;height:0}
 #note{margin-top:12px;padding:10px 14px;border-radius:8px;background:light-dark(#fff4e5,#2b2116);border:1px solid light-dark(#f3c98b,#6b4a1d);display:none}
 </style>
-<header class="band" style="padding-bottom:8px"><div class="wrap">
+<button class="pri material-handle" id="abrirMateriais" type="button" aria-label="Abrir materiais em estoque" aria-haspopup="dialog" aria-controls="gavetaMateriais"><span aria-hidden="true">›</span></button>
+<dialog id="gavetaMateriais" aria-labelledby="tituloGavetaMateriais">
+  <div class="materiais-cabecalho"><h2 id="tituloGavetaMateriais">Materiais em estoque</h2><button id="fecharMateriais" type="button" autofocus>Fechar</button></div>
   <nav class="materiais" aria-label="Materiais em estoque" id="materiais"></nav>
+</dialog>
+<header class="band" style="padding-bottom:8px"><div class="wrap">
+  <h1 class="material-atual" id="materialAtual"></h1>
   <div class="top">
     <div><h1 id="tituloMaterial">Estoque de gesso por lote</h1><p id="resumoMaterial">Residencial Levitti Promissão · 4 quadras · 128 lotes · previsto 28 sacos por lote</p></div>
     <div class="kpis" id="kpis">
@@ -936,6 +954,11 @@ $('formPrevisao').addEventListener('submit',async e=>{
 });
 
 function configurarMaterial(){
+  $('materialAtual').textContent=nomeMaterial;
+  const gaveta=$('gavetaMateriais');
+  $('abrirMateriais').onclick=()=>gaveta.showModal();
+  $('fecharMateriais').onclick=()=>gaveta.close();
+  gaveta.addEventListener('click',e=>{if(e.target===gaveta&&e.clientX>=gaveta.getBoundingClientRect().right)gaveta.close()});
   for(const [id,{nome}] of Object.entries(tiposMaterial)){
     const link=document.createElement('a'),consulta=new URLSearchParams();
     if(params.has('embed'))consulta.set('embed','1');
