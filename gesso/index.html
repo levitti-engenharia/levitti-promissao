@@ -107,6 +107,7 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
 .mapbox .scroll{padding-bottom:4px}
 .mapbox .unidade-mapa{margin:0 0 6px;color:var(--mute);font-size:14px}
+.mapbox .total-caixas-mapa{margin:0 0 4px;color:var(--ink);font-weight:600}
 #map{display:block;width:100%;min-width:960px;height:auto}
 #map .lot{cursor:pointer}
 #map .lot rect{stroke:light-dark(#8e97a2,#465264);stroke-width:1}
@@ -134,6 +135,7 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
     <div class="chips"><input id="busca" placeholder="Ir para lote (ex.: A-12)" style="width:190px" aria-label="Ir para lote"><button id="bulkBtn" aria-pressed="false">Lançar em vários lotes</button></div>
   </div>
   <div class="mapbox">
+    <p id="totalCaixasMapa" class="total-caixas-mapa" aria-live="polite" hidden></p>
     <p id="unidadeMapa" class="unidade-mapa" hidden></p>
     <div class="scroll"><svg id="map" viewBox="0 0 1300 592" role="img" aria-label="Mapa da obra com os 128 lotes"></svg></div>
     <div class="leg" id="legEst"><span><i style="background:var(--empty)"></i>Sem gesso</span><span><i style="background:var(--b1)"></i>1 a 9 sacos</span><span><i style="background:var(--b2)"></i>10 a 27 sacos</span><span><i style="background:var(--b3)"></i>28 ou mais</span><span>Faixa no rodapé do lote: <b style="color:var(--and)">amarela</b> em andamento, <b style="color:var(--ok)">verde ✓</b> concluída</span></div>
@@ -439,7 +441,9 @@ function drawMap(){
   const rendimento=lerRendimentoSaldo();
   const fator=rendimento||1, unidade=rendimento?'caixas equivalentes':unidadeMaterial;
   if(unidadeMaterial==='m²'){
-    const legenda=$('unidadeMapa');
+    const legenda=$('unidadeMapa'), total=$('totalCaixasMapa');
+    total.hidden=!rendimento||!saldoDisponivel;
+    total.textContent=total.hidden?'':`Total em estoque · ${formatarCaixas(totalEmEstoque()/rendimento)}`;
     legenda.hidden=false;
     legenda.textContent=rendimento?'Quantidades em caixas equivalentes':'Quantidades em m² · informe m² por caixa no cartão de saldo para converter';
   }
@@ -473,14 +477,17 @@ function lerRendimentoSaldo(){
   const campo=$('rendimentoSaldo');
   return campo.value!==''&&campo.validity.valid?campo.valueAsNumber:0;
 }
+function formatarCaixas(caixas){
+  const quantidade=caixas>0&&caixas<0.001?'menos de 0,001':fmt(caixas);
+  return `≈ ${quantidade} caixas`;
+}
 function atualizarSaldoCaixas(est){
   if(unidadeMaterial!=='m²')return;
   const rendimento=lerRendimentoSaldo();
   const caixas=rendimento?est/rendimento:NaN;
   const resultado=$('kEstCaixas');
   resultado.hidden=!saldoDisponivel||!Number.isFinite(caixas);
-  const quantidade=caixas>0&&caixas<0.001?'menos de 0,001':fmt(caixas);
-  resultado.textContent=resultado.hidden?'':`≈ ${quantidade} caixas`;
+  resultado.textContent=resultado.hidden?'':formatarCaixas(caixas);
   $('resumoRendimentoSaldo').textContent=rendimento?`Referência de ${rendimento.toLocaleString('pt-BR',{maximumFractionDigits:6})} m² por caixa`:'Informar m² por caixa';
 }
 function configurarSaldoCaixas(){
