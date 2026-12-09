@@ -106,6 +106,8 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
 #bulkBtn[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
 .mapbox .scroll{padding-bottom:4px}
+.mapbox .unidade-mapa{margin:0 0 6px;color:var(--mute);font-size:14px}
+.mapbox .total-caixas-mapa{margin:0 0 4px;color:var(--ink);font-weight:600}
 #map{display:block;width:100%;min-width:960px;height:auto}
 #map .lot{cursor:pointer}
 #map .lot rect{stroke:light-dark(#8e97a2,#465264);stroke-width:1}
@@ -133,6 +135,8 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
     <div class="chips"><input id="busca" placeholder="Ir para lote (ex.: A-12)" style="width:190px" aria-label="Ir para lote"><button id="bulkBtn" aria-pressed="false">Lançar em vários lotes</button></div>
   </div>
   <div class="mapbox">
+    <p id="totalCaixasMapa" class="total-caixas-mapa" aria-live="polite" hidden></p>
+    <p id="unidadeMapa" class="unidade-mapa" hidden></p>
     <div class="scroll"><svg id="map" viewBox="0 0 1300 592" role="img" aria-label="Mapa da obra com os 128 lotes"></svg></div>
     <div class="leg" id="legEst"><span><i style="background:var(--empty)"></i>Sem gesso</span><span><i style="background:var(--b1)"></i>1 a 9 sacos</span><span><i style="background:var(--b2)"></i>10 a 27 sacos</span><span><i style="background:var(--b3)"></i>28 ou mais</span><span>Faixa no rodapé do lote: <b style="color:var(--and)">amarela</b> em andamento, <b style="color:var(--ok)">verde ✓</b> concluída</span></div>
     <div class="leg" id="legV" hidden></div><div class="leg" id="legObra" hidden><span><i style="background:var(--empty)"></i>Não iniciada</span><span><i style="background:var(--and)"></i>Em andamento</span><span><i style="background:var(--ok)"></i>Concluída</span><span>Número grande = sacos ainda no lote</span></div>
@@ -322,7 +326,7 @@ const KEYS=LOTS.map(l=>l.k).sort((a,b)=>a.localeCompare(b));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const previstoLote=k=>ehGesso?CAP:(previsoes[k]??0);
-const rodapeLote=(k,s)=>{const previsto=previstoLote(k);return previsto?`${fmt(s.ent)}/${fmt(previsto)}`:''};
+const rodapeLote=(k,s,fator)=>{const previsto=previstoLote(k);return previsto?`${fmt(s.ent/fator)}/${fmt(previsto/fator)}`:''};
 const pad=n=>String(n).padStart(2,'0');
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const segunda=()=>{const d=new Date();const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -410,7 +414,7 @@ function loadGeo(){try{const e=window.parent!==window&&window.parent.document.ge
 loadGeo().then(()=>{if(GEO)try{render()}catch(_){}});
 {let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(GEO)try{drawMap()}catch(_){}},150)})}
 // mapa na vertical, com a mesma planta do mapa de produção
-function drawMapV(){
+function drawMapV(fator,unidade){
   const P=p=>p.map(q=>q.join(',')).join(' '),cen=p=>{let x=0,y=0;p.forEach(q=>{x+=q[0];y+=q[1]});return[x/p.length,y/p.length]},bb=ps=>{const xs=ps.flat().map(q=>q[0]),ys=ps.flat().map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
    const svg=$('map');svg.classList.add('vert');
   const g=[];
@@ -420,9 +424,9 @@ function drawMapV(){
     const p=GEO.lots[l.q+pad(l.n)];if(!p)continue;const b=bb([p]),[cx,cy]=cen(p),w=b[2]-b[0];
     const s=stats[l.k],e=s.est,st=stOf(l.k),dim=filtro&&l.q!==filtro?' dim':'',sc=sel.has(l.k)?' sel':'';
     const fill=modo==='obra'?corO(st):corE(e),tc=(modo==='obra'?st==='concluida':ehGesso&&e>=28)?'#fff':'var(--ink)';
-    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):rodapeLote(l.k,s);
+    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):rodapeLote(l.k,s,fator);
     const faixa=modo==='est'&&st!=='nao'?`<rect x="${b[2]-w*.42-6}" y="${b[1]+5}" width="${w*.42}" height="7" rx="2" fill="${corO(st)}" stroke="none"/>`:'';
-    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} ${unidadeMaterial}, ${SNOME[st]}"><polygon points="${P(p)}" fill="${fill}"/>${faixa}<text x="${b[0]+7}" y="${b[1]+14}" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="${e>99?14:17}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e)}</text><text x="${b[2]-6}" y="${b[3]-5}" text-anchor="end" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text></g>`);
+    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${fmt(e/fator)} ${unidade}, ${SNOME[st]}"><polygon points="${P(p)}" fill="${fill}"/>${faixa}<text x="${b[0]+7}" y="${b[1]+14}" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="${e>99?14:17}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e/fator)}</text><text x="${b[2]-6}" y="${b[3]-5}" text-anchor="end" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text></g>`);
   }
   for(const q of ['A','B','C','D']){const ps=LOTS.filter(l=>l.q===q).map(l=>GEO.lots[l.q+pad(l.n)]).filter(Boolean);if(!ps.length)continue;const b=bb(ps);g.push(`<g><circle cx="${(b[0]+b[2])/2}" cy="${b[1]-17}" r="13" fill="var(--card)" stroke="var(--ink)" stroke-width="2"/><text x="${(b[0]+b[2])/2}" y="${b[1]-12}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${q}</text></g>`)}
   {const c={e0:0,e1:0,e2:0,e3:0,na:0,an:0,ok:0};for(const k of KEYS){const e=stats[k].est,t=stOf(k);c[e<=0?'e0':e<10?'e1':e<28?'e2':'e3']++;c[t==='concluida'?'ok':t==='andamento'?'an':'na']++}
@@ -434,7 +438,16 @@ function drawMapV(){
   svg.innerHTML=g.join('');
 }
 function drawMap(){
-  if(GEO)return drawMapV();
+  const rendimento=lerRendimentoSaldo();
+  const fator=rendimento||1, unidade=rendimento?'caixas equivalentes':unidadeMaterial;
+  if(unidadeMaterial==='m²'){
+    const legenda=$('unidadeMapa'), total=$('totalCaixasMapa');
+    total.hidden=!rendimento||!saldoDisponivel;
+    total.textContent=total.hidden?'':`Total em estoque · ${formatarCaixas(totalEmEstoque()/rendimento)}`;
+    legenda.hidden=false;
+    legenda.textContent=rendimento?'Quantidades em caixas equivalentes':'Quantidades em m² · informe m² por caixa no cartão de saldo para converter';
+  }
+  if(GEO)return drawMapV(fator,unidade);
   const g=[];
   // ruas
   g.push(`<rect x="30" y="140" width="1240" height="40" rx="20" fill="var(--road)"/>`);
@@ -449,9 +462,9 @@ function drawMap(){
   for(const l of LOTS){
     const s=stats[l.k],e=s.est,st=stOf(l.k),dim=filtro&&l.q!==filtro?' dim':'',sc=sel.has(l.k)?' sel':'';
     const fill=modo==='obra'?corO(st):corE(e),tc=(modo==='obra'?st==='concluida':ehGesso&&e>=28)?'#fff':'var(--ink)';
-    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):rodapeLote(l.k,s);
+    const rod=modo==='obra'?(st==='concluida'?'✓ ok':st==='andamento'?'obra':''):rodapeLote(l.k,s,fator);
     const faixa=modo==='est'&&st!=='nao'?`<rect x="${l.x+2}" y="${l.y+H-14}" width="${W-4}" height="12" fill="${corO(st)}"/>${st==='concluida'?`<text x="${l.x+W/2}" y="${l.y+H-4}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">✓</text>`:''}`:'';
-    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${e} ${unidadeMaterial}, ${SNOME[st]}"><rect x="${l.x+1}" y="${l.y+1}" width="${W-2}" height="${H-2}" rx="2" fill="${fill}"/><text x="${l.x+W/2}" y="${l.y+16}" text-anchor="middle" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${l.x+W/2}" y="${l.y+56}" text-anchor="middle" font-size="${e>99?13:16}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e)}</text>${faixa||`<text x="${l.x+W/2}" y="${l.y+88}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text>`}${modo==='est'&&faixa?`<text x="${l.x+W/2}" y="${l.y+76}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".75">${rodapeLote(l.k,s)}</text>`:''}</g>`);
+    g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${fmt(e/fator)} ${unidade}, ${SNOME[st]}"><rect x="${l.x+1}" y="${l.y+1}" width="${W-2}" height="${H-2}" rx="2" fill="${fill}"/><text x="${l.x+W/2}" y="${l.y+16}" text-anchor="middle" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${l.x+W/2}" y="${l.y+56}" text-anchor="middle" font-size="${e>99?13:16}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e/fator)}</text>${faixa||`<text x="${l.x+W/2}" y="${l.y+88}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text>`}${modo==='est'&&faixa?`<text x="${l.x+W/2}" y="${l.y+76}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".75">${rodapeLote(l.k,s,fator)}</text>`:''}</g>`);
   }
   $('map').innerHTML=g.join('');
 }
@@ -459,22 +472,32 @@ function drawMap(){
 function totalEmEstoque(){
   return r2(Object.values(stats).reduce((total,lote)=>total+lote.est,0));
 }
+function lerRendimentoSaldo(){
+  if(unidadeMaterial!=='m²')return 0;
+  const campo=$('rendimentoSaldo');
+  return campo.value!==''&&campo.validity.valid?campo.valueAsNumber:0;
+}
+function formatarCaixas(caixas){
+  const quantidade=caixas>0&&caixas<0.001?'menos de 0,001':fmt(caixas);
+  return `≈ ${quantidade} caixas`;
+}
 function atualizarSaldoCaixas(est){
   if(unidadeMaterial!=='m²')return;
-  const campo=$('rendimentoSaldo'),rendimento=campo.valueAsNumber;
-  const rendimentoValido=campo.value!==''&&campo.validity.valid;
-  const caixas=rendimentoValido?est/rendimento:NaN;
+  const rendimento=lerRendimentoSaldo();
+  const caixas=rendimento?est/rendimento:NaN;
   const resultado=$('kEstCaixas');
   resultado.hidden=!saldoDisponivel||!Number.isFinite(caixas);
-  const quantidade=caixas>0&&caixas<0.001?'menos de 0,001':fmt(caixas);
-  resultado.textContent=resultado.hidden?'':`≈ ${quantidade} caixas`;
-  $('resumoRendimentoSaldo').textContent=rendimentoValido?`Referência de ${rendimento.toLocaleString('pt-BR',{maximumFractionDigits:6})} m² por caixa`:'Informar m² por caixa';
+  resultado.textContent=resultado.hidden?'':formatarCaixas(caixas);
+  $('resumoRendimentoSaldo').textContent=rendimento?`Referência de ${rendimento.toLocaleString('pt-BR',{maximumFractionDigits:6})} m² por caixa`:'Informar m² por caixa';
 }
 function configurarSaldoCaixas(){
   const campo=$('rendimentoSaldo'),chave='estoque_rendimento_saldo_'+material;
   $('saldoCaixas').hidden=false;
   try{campo.value=localStorage.getItem(chave)||''}catch(_){}
-  campo.addEventListener('input',()=>atualizarSaldoCaixas(totalEmEstoque()));
+  campo.addEventListener('input',()=>{
+    atualizarSaldoCaixas(totalEmEstoque());
+    drawMap();
+  });
   campo.addEventListener('change',()=>{
     if(!campo.validity.valid)return;
     try{
