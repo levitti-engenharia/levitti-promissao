@@ -6,7 +6,7 @@ create table if not exists public.materiais_movs (
   material text not null check (material in ('piso', 'revestimento', 'argamassa')),
   lote text not null check (public.gesso_lote_valido(lote)),
   tipo text not null check (tipo in ('entrada', 'consumo', 'saida', 'perda')),
-  qtd numeric(10,2) not null check (qtd between 0.01 and 99999999.99),
+  qtd numeric(10,2) not null,
   data date not null,
   obs text check (char_length(obs) <= 300),
   destino text check (public.gesso_lote_valido(destino) and destino <> lote),
@@ -18,6 +18,29 @@ create table if not exists public.materiais_movs (
     or (par is not null and ((tipo = 'saida' and destino is not null) or (tipo = 'entrada' and destino is null)))
   )
 );
+alter table public.materiais_movs
+  add column if not exists qtd_caixas numeric(16,6),
+  add column if not exists area_caixas_contadas numeric;
+alter table public.materiais_movs
+  drop constraint if exists materiais_movs_qtd_check,
+  drop constraint if exists materiais_movs_caixas_check;
+alter table public.materiais_movs
+  add constraint materiais_movs_qtd_check check (
+    qtd between 0.01 and 99999999.99 or (qtd = 0 and area_caixas_contadas is not null)
+  ),
+  add constraint materiais_movs_caixas_check check (
+    (qtd_caixas is null and area_caixas_contadas is null)
+    or (
+      material in ('piso', 'revestimento') and qtd_caixas is not null and qtd_caixas between 0 and 9999999999
+      and (
+        (area_caixas_contadas is null and qtd_caixas > 0)
+        or (
+          area_caixas_contadas is not null and area_caixas_contadas >= 0 and tipo = 'consumo' and par is null
+          and (area_caixas_contadas = 0) = (qtd_caixas = 0)
+        )
+      )
+    )
+  );
 create index if not exists materiais_movs_saldo
   on public.materiais_movs (material, lote, data, t, id);
 create index if not exists materiais_movs_ordem
@@ -98,7 +121,8 @@ begin
   transacao := greatest(transacao, coalesce((select max(t) + 1 from public.materiais_movs where material = p_material), transacao));
   for movimento in
     select * from jsonb_to_recordset(p_movimentos) as m(
-      id uuid, lote text, tipo text, qtd numeric, data date, obs text, destino text, par uuid, saldo_contagem numeric
+      id uuid, lote text, tipo text, qtd numeric, data date, obs text, destino text, par uuid,
+      saldo_contagem numeric, qtd_caixas numeric
     )
   loop
     -- O mesmo identificador é reutilizado quando a resposta de rede se perde.
@@ -113,9 +137,14 @@ begin
         raise exception 'O saldo do lote % mudou. Confira o estoque antes de confirmar a contagem novamente.', movimento.lote;
       end if;
     end if;
-    insert into public.materiais_movs (id, material, lote, tipo, qtd, data, obs, destino, par, t, u)
+    if movimento.qtd_caixas <> round(movimento.qtd_caixas, 6) then
+      raise exception 'Informe até seis casas decimais para a quantidade de caixas.';
+    end if;
+    insert into public.materiais_movs (id, material, lote, tipo, qtd, data, obs, destino, par, t, u,
+                                      qtd_caixas, area_caixas_contadas)
     values (movimento.id, p_material, movimento.lote, movimento.tipo, movimento.qtd, movimento.data,
-            movimento.obs, movimento.destino, movimento.par, transacao, auth.uid());
+            movimento.obs, movimento.destino, movimento.par, transacao, auth.uid(), movimento.qtd_caixas,
+            case when movimento.qtd_caixas is not null then movimento.saldo_contagem - round(movimento.qtd, 2) end);
     lotes := array_append(lotes, movimento.lote);
     if movimento.par is not null then pares := array_append(pares, movimento.par); end if;
     transacao := transacao + 1;
@@ -126,6 +155,7 @@ begin
     group by par
     having count(*) <> 2 or count(distinct tipo) <> 2 or count(distinct data) <> 1
         or count(distinct qtd) <> 1
+        or count(qtd_caixas) not in (0, 2) or count(distinct qtd_caixas) > 1
         or max(destino) is distinct from max(lote) filter (where tipo = 'entrada')
   ) then
     raise exception 'A entrada e a saída da transferência precisam corresponder.';
