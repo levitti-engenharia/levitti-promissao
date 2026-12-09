@@ -4,7 +4,13 @@
 const CACHE = 'levitti-v3';
 const EXT = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 const BASE = ['./', './index.html', './fvs.json', './manifest.webmanifest', './gesso/', './gesso/?embed=1'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => Promise.all(BASE.map(u => c.add(u).catch(() => {}))))); });
+for (const material of ['piso', 'revestimento', 'argamassa']) {
+  BASE.push(`./gesso/?material=${material}`, `./gesso/?embed=1&material=${material}`);
+}
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(BASE.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))));
+});
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -12,7 +18,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url), same = u.origin === location.origin;
   if (!same && !EXT.includes(u.hostname)) return;
   e.respondWith(
-    fetch(req).then(res => {
+    (same && req.mode === 'navigate' ? fetch(req, {cache: 'no-cache'}) : fetch(req)).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(async () => {
