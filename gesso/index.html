@@ -37,9 +37,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 <body>
 
 <style>
-.top{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
-.top h1{font-size:clamp(32px,5vw,48px)}
-.top p{margin:4px 0 0;color:var(--mute)}
+.titulo-material{margin:0 0 10px;font-size:clamp(28px,5vw,44px)}
+.embed .titulo-material{font-size:20px}
 .kpis{display:flex;flex-wrap:wrap;gap:10px 28px}
 .kpi b{display:block;font:700 clamp(26px,3.4vw,36px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .kpi span{font-size:13px;color:var(--mute)}
@@ -49,8 +48,6 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 .rendimento-caixas label{display:grid;gap:4px;margin-top:4px;color:var(--mute)}
 .rendimento-caixas input{width:100%;min-width:0;max-width:150px}
 .material-handle{position:fixed;z-index:16;left:0;top:50%;transform:translateY(-50%);width:44px;min-height:56px;padding:0;border-radius:0 8px 8px 0;font-size:30px;line-height:1}
-.material-atual{display:none;margin:0 0 10px;font-size:20px}
-.embed .material-atual{display:block}
 .embed .material-handle{display:none}
 html #gavetaMateriais{position:fixed;inset:0 auto auto 0;width:min(380px,calc(100% - 28px));max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border-radius:0 12px 12px 0}
 #gavetaMateriais[open]{display:flex;flex-direction:column}
@@ -72,7 +69,7 @@ html:not(.embed) .band{padding-left:max(4vw,48px)}
 .voltar{color:var(--ink);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 #lgDlg{width:min(420px,100vw - 20px)}#lgDlg form{padding:18px 20px 20px;display:grid;gap:12px}
 #lgTroca{background:none;border:0;color:var(--blue);padding:0;min-height:36px;text-align:left}
-.embed .voltar,.embed .top>div:first-child{display:none}.embed .band{padding-left:2px;padding-right:2px}
+.embed .voltar{display:none}.embed .band{padding-left:2px;padding-right:2px}
 html.embed,html.embed body{scrollbar-width:none;-ms-overflow-style:none}html.embed::-webkit-scrollbar,html.embed body::-webkit-scrollbar{display:none;width:0;height:0}
 html.embed *{scrollbar-width:none;-ms-overflow-style:none}
 html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:calc(var(--vt,0px) + 12px);left:50%;transform:translateX(-50%);margin:0;max-height:calc(var(--vh,90vh) - 24px)}html.embed *::-webkit-scrollbar{display:none;width:0;height:0}
@@ -84,34 +81,31 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
   <nav class="materiais" aria-label="Materiais em estoque" id="materiais"></nav>
 </dialog>
 <header class="band" style="padding-bottom:8px"><div class="wrap">
-  <h1 class="material-atual" id="materialAtual"></h1>
-  <div class="top">
-    <div><h1 id="tituloMaterial">Estoque de gesso por lote</h1><p id="resumoMaterial">Residencial Levitti Promissão · 4 quadras · 128 lotes · previsto 28 sacos por lote</p></div>
-    <div class="kpis" id="kpis">
-      <div class="kpi">
-        <b id="kEst">0</b><span id="kEstL">sacos em estoque</span>
-        <div id="saldoCaixas" hidden>
-          <output id="kEstCaixas" class="saldo-caixas" for="rendimentoSaldo" aria-live="polite" hidden></output>
-          <details class="rendimento-caixas">
-            <summary id="resumoRendimentoSaldo">Informar m² por caixa</summary>
-            <label>m² por caixa de referência
-              <input id="rendimentoSaldo" type="number" min="0.000001" step="any" inputmode="decimal">
-            </label>
-          </details>
-        </div>
+  <h1 class="titulo-material" id="tituloMaterial">Gesso</h1>
+  <div class="kpis" id="kpis">
+    <div class="kpi">
+      <b id="kEst">0</b><span id="kEstL">sacos em estoque</span>
+      <div id="saldoCaixas" hidden>
+        <output id="kEstCaixas" class="saldo-caixas" for="rendimentoSaldo" aria-live="polite" hidden></output>
+        <details class="rendimento-caixas">
+          <summary id="resumoRendimentoSaldo">Informar m² por caixa</summary>
+          <label>m² por caixa de referência
+            <input id="rendimentoSaldo" type="number" min="0.000001" step="any" inputmode="decimal">
+          </label>
+        </details>
       </div>
-      <div class="kpi">
-        <b id="kEnt">–</b><span id="kEntL">entregues na obra de 3.584 previstos</span>
-        <button id="abrirEntregasObra" type="button" aria-haspopup="dialog">Entregas da obra</button>
-      </div>
-      <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
-      <div class="kpi"><b id="kPer">0</b><span id="kPerL">sacos perdidos</span></div>
-<div class="kpi"><b id="kHoje">0</b><span id="kHojeL">consumidos hoje</span></div>
-      <div class="kpi"><b id="kSem">0</b><span id="kSemL">consumidos na semana</span></div>
-      <div class="kpi" id="kPlanCard" hidden><b id="kPlan">–</b><span id="kPlanL"></span></div>
-      <div class="kpi"><b id="kAnd">0</b><span>casas em andamento</span></div>
-      <div class="kpi"><b id="kOk">0</b><span>casas concluídas</span></div>
     </div>
+    <div class="kpi">
+      <b id="kEnt">–</b><span id="kEntL">entregues na obra de 3.584 previstos</span>
+      <button id="abrirEntregasObra" type="button" aria-haspopup="dialog">Entregas da obra</button>
+    </div>
+    <div class="kpi"><b id="kTot">0</b><span id="kTotS">consumidos no total</span></div>
+    <div class="kpi"><b id="kPer">0</b><span id="kPerL">sacos perdidos</span></div>
+    <div class="kpi"><b id="kHoje">0</b><span id="kHojeL">consumidos hoje</span></div>
+    <div class="kpi"><b id="kSem">0</b><span id="kSemL">consumidos na semana</span></div>
+    <div class="kpi" id="kPlanCard" hidden><b id="kPlan">–</b><span id="kPlanL"></span></div>
+    <div class="kpi"><b id="kAnd">0</b><span>casas em andamento</span></div>
+    <div class="kpi"><b id="kOk">0</b><span>casas concluídas</span></div>
   </div>
   <div class="authbar"><a href="../" class="voltar">← Produção de campo</a><div id="auth" class="acts"></div></div>
   <div id="note" role="status"></div>
@@ -954,7 +948,7 @@ $('formPrevisao').addEventListener('submit',async e=>{
 });
 
 function configurarMaterial(){
-  $('materialAtual').textContent=nomeMaterial;
+  $('tituloMaterial').textContent=nomeMaterial;
   const gaveta=$('gavetaMateriais');
   $('abrirMateriais').onclick=()=>gaveta.showModal();
   $('fecharMateriais').onclick=()=>gaveta.close();
@@ -970,8 +964,6 @@ function configurarMaterial(){
   }
   if(ehGesso)return;
   document.title=nomeMaterial+' · Levitti Promissão';
-  $('tituloMaterial').textContent='Estoque de '+nomeMaterial.toLowerCase()+' por lote';
-  $('resumoMaterial').textContent='Residencial Levitti Promissão · 128 lotes · '+unidadeMaterial;
   $('kEstL').textContent=unidadeMaterial+' em estoque';
   $('kEntL').textContent=unidadeMaterial+' entregues na obra';
   $('kPerL').textContent=unidadeMaterial+' perdidos';
