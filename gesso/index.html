@@ -190,7 +190,7 @@ dialog::backdrop{background:#0008}
   <div class="dh"><div><h2 id="dTit">Lote</h2><span id="dSub" style="color:var(--mute)"></span></div><button id="dClose" aria-label="Fechar">Fechar</button></div>
   <div class="db">
     <div class="nums">
-      <div><b id="nEst">0</b><span>em estoque</span></div>
+      <div><b id="nEst">0</b><span id="nEstL">em estoque</span></div>
       <div><b id="nEnt">0</b><span>entrada</span></div>
       <div><b id="nCon">0</b><span>consumo</span></div>
       <div><b id="nSai">0</b><span>saída</span></div>
@@ -564,7 +564,11 @@ function drawUlt(){
 function drawLote(diaInicial){
   const k=aberto,s=stats[k],l=LOTS.find(x=>x.k===k);
   $('dTit').textContent='Lote '+k;$('dSub').textContent='Quadra '+l.q+' · lote '+pad(l.n);
-  $('nEst').textContent=fmt(s.est);$('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);$('pInfo').textContent=s.per>0?`Perda acumulada neste lote: ${fmt(s.per)} ${unidadeMaterial}.`:'';
+  const rendimento=lerRendimentoSaldo();
+  const saldoExibido=rendimento?s.est/rendimento:s.est;
+  $('nEst').textContent=rendimento&&saldoExibido>0&&saldoExibido<0.001?'< 0,001':fmt(saldoExibido);
+  $('nEstL').textContent=rendimento?'caixas equivalentes em estoque':unidadeMaterial==='m²'?'m² em estoque':'em estoque';
+  $('nEnt').textContent=fmt(s.ent);$('nCon').textContent=fmt(s.con);$('nSai').textContent=fmt(s.sai);$('pInfo').textContent=s.per>0?`Perda acumulada neste lote: ${fmt(s.per)} ${unidadeMaterial}.`:'';
   const previsto=previstoLote(k);
   if(!ehGesso){
     if(!emCaixas('qPrevisao')&&document.activeElement!==$('qPrevisao'))$('qPrevisao').value=previsto||'';
