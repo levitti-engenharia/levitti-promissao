@@ -3,7 +3,7 @@
    e usa a cópia guardada quando não há sinal. O banco de dados (Supabase) nunca passa por aqui. */
 const CACHE = 'levitti-v3';
 const EXT = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
-const BASE = ['./', './index.html', './fvs.json', './manifest.webmanifest', './gesso/', './gesso/?embed=1'];
+const BASE = ['./', './index.html', './fvs.json', './manifest.webmanifest', './zoom-mapa.js', './gesso/', './gesso/?embed=1'];
 for (const material of ['piso', 'revestimento', 'argamassa']) {
   BASE.push(`./gesso/?material=${material}`, `./gesso/?embed=1&material=${material}`);
 }
