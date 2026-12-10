@@ -117,7 +117,8 @@ html.embed{overflow:hidden}html.embed dialog{position:absolute;inset:auto;top:ca
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #bulkBtn[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
 .mapbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
-.mapbox .scroll{padding-bottom:4px}
+#mapViewport{box-sizing:content-box;overflow:auto;overflow-anchor:none;touch-action:pan-x pan-y;padding-bottom:4px}
+#mapViewport.mapa-ampliado #map{max-width:none}
 .mapbox .unidade-mapa{margin:0 0 6px;color:var(--mute);font-size:14px}
 .mapbox .total-caixas-mapa{margin:0 0 4px;color:var(--ink);font-weight:600}
 #map{display:block;width:100%;min-width:960px;height:auto}
@@ -149,7 +150,7 @@ label>input,label>select,label>textarea{margin-top:4px;color:var(--ink);font-wei
   <div class="mapbox">
     <p id="totalCaixasMapa" class="total-caixas-mapa" aria-live="polite" hidden></p>
     <p id="unidadeMapa" class="unidade-mapa" hidden></p>
-    <div class="scroll"><svg id="map" viewBox="0 0 1300 592" role="img" aria-label="Mapa da obra com os 128 lotes"></svg></div>
+    <div id="mapViewport"><svg id="map" viewBox="0 0 1300 592" role="img" aria-label="Mapa da obra com os 128 lotes"></svg></div>
     <div class="leg" id="legEst"><span><i style="background:var(--empty)"></i>Sem gesso</span><span><i style="background:var(--b1)"></i>1 a 9 sacos</span><span><i style="background:var(--b2)"></i>10 a 27 sacos</span><span><i style="background:var(--b3)"></i>28 ou mais</span><span>Faixa no rodapé do lote: <b style="color:var(--and)">amarela</b> em andamento, <b style="color:var(--ok)">verde ✓</b> concluída</span></div>
     <div class="leg" id="legV" hidden></div><div class="leg" id="legObra" hidden><span><i style="background:var(--empty)"></i>Não iniciada</span><span><i style="background:var(--and)"></i>Em andamento</span><span><i style="background:var(--ok)"></i>Concluída</span><span>Número grande = sacos ainda no lote</span></div>
   </div>
@@ -306,6 +307,7 @@ dialog::backdrop{background:#0008}
   </div>
 </div></section>
 
+<script src="../zoom-mapa.js"></script>
 <script>
 {
 const tiposMaterial = {
@@ -453,10 +455,21 @@ const stOf=k=>sts[k]?.s||'nao';
 const SNOME={nao:'Não iniciada',andamento:'Em andamento',concluida:'Concluída'};
 
 let GEO=null;
+const molduraMapa=$('mapViewport'), zoomEstoque=controlarZoomMapa(molduraMapa);
+let larguraDaMoldura=0;
+function ajustarMapaEstoque(){
+  const svg=$('map'), vista=svg.viewBox.baseVal;
+  larguraDaMoldura=molduraMapa.clientWidth;
+  const largura=GEO?Math.min(larguraDaMoldura,780):Math.max(larguraDaMoldura,960);
+  zoomEstoque.ajustar(largura,largura*vista.height/vista.width);
+}
 function loadGeo(){try{const e=window.parent!==window&&window.parent.document.getElementById('geo');if(e){GEO=JSON.parse(e.textContent);return Promise.resolve()}}catch(_){}
  return fetch('../index.html',{cache:'no-cache'}).then(r=>r.text()).then(t=>{const m=t.match(/<script id="geo" type="application\/json">([\s\S]*?)<\/script>/);if(m)GEO=JSON.parse(m[1])}).catch(()=>{})}
 loadGeo().then(()=>{if(GEO)try{render()}catch(_){}});
-{let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(GEO)try{drawMap()}catch(_){}},150)})}
+{let rz=0;addEventListener('resize',()=>{
+  clearTimeout(rz);
+  rz=setTimeout(()=>{if(molduraMapa.clientWidth!==larguraDaMoldura)drawMap()},150);
+})}
 // mapa na vertical, com a mesma planta do mapa de produção
 function drawMapV(fator,unidade){
   const P=p=>p.map(q=>q.join(',')).join(' '),cen=p=>{let x=0,y=0;p.forEach(q=>{x+=q[0];y+=q[1]});return[x/p.length,y/p.length]},bb=ps=>{const xs=ps.flat().map(q=>q[0]),ys=ps.flat().map(q=>q[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
@@ -480,6 +493,7 @@ function drawMapV(fator,unidade){
    if(BIG){const x0=GEO.W-118,y0=1040,rh=34;let h=`<g class="mleg" pointer-events="none"><rect x="${x0}" y="${y0}" width="252" height="${LG.length*rh+48}" rx="8" class="mleg-bg"/><text x="${x0+14}" y="${y0+28}" class="mleg-t">Legenda</text>`;LG.forEach(([t,n,st,k],i)=>{const y=y0+44+i*rh;h+=k==='f'?`<rect x="${x0+14}" y="${y+5}" width="18" height="8" rx="2" style="${st}"/>`:`<rect x="${x0+14}" y="${y}" width="18" height="18" rx="3" style="${st};stroke:light-dark(#8e97a2,#465264)"/>`;h+=`<text x="${x0+42}" y="${y+14}" class="mleg-i">${t} <tspan font-weight="700">${n}</tspan></text>`});g.push(h+'</g>')}
    $('legEst').hidden=true;$('legObra').hidden=true;const lv=$('legV');lv.hidden=BIG;lv.innerHTML=LG.map(([t,n,st,k])=>{const bg=st.replace('fill:','');return k==='f'?`<span><i style="background:${bg};height:8px;border:0"></i>${t} <b>${n}</b></span>`:`<span><i style="background:${bg}"></i>${t} <b>${n}</b></span>`}).join('');}
   svg.innerHTML=g.join('');
+  ajustarMapaEstoque();
 }
 function drawMap(){
   const rendimento=lerRendimentoSaldo();
@@ -511,6 +525,7 @@ function drawMap(){
     g.push(`<g class="lot${dim}${sc}" data-k="${l.k}" tabindex="0" role="button" aria-label="Lote ${l.k}, ${fmt(e/fator)} ${unidade}, ${SNOME[st]}"><rect x="${l.x+1}" y="${l.y+1}" width="${W-2}" height="${H-2}" rx="2" fill="${fill}"/><text x="${l.x+W/2}" y="${l.y+16}" text-anchor="middle" font-size="11" fill="${tc}" opacity=".85">${pad(l.n)}</text><text x="${l.x+W/2}" y="${l.y+56}" text-anchor="middle" font-size="${e>99?13:16}" font-weight="700" fill="${tc}">${e===0?'·':fmt(e/fator)}</text>${faixa||`<text x="${l.x+W/2}" y="${l.y+88}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".8">${rod}</text>`}${modo==='est'&&faixa?`<text x="${l.x+W/2}" y="${l.y+76}" text-anchor="middle" font-size="9.5" fill="${tc}" opacity=".75">${rodapeLote(l.k,s,fator)}</text>`:''}</g>`);
   }
   $('map').innerHTML=g.join('');
+  ajustarMapaEstoque();
 }
 
 function totalEmEstoque(){
