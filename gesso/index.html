@@ -355,7 +355,7 @@ function configurarUnidade(id,rotuloId){
   const campo=$(id),rotulo=$(rotuloId),label=campo.closest('label');
   const grupo=document.createElement('div');
   grupo.className='quantidade-area';
-  grupo.innerHTML=`<label>Unidade<select id="${id}Unidade"><option value="m2">m²</option><option value="caixas">Caixas</option></select></label>
+  grupo.innerHTML=`<label>Unidade<select id="${id}Unidade"><option value="caixas">Caixas</option><option value="m2">m²</option></select></label>
     <label hidden>m² por caixa<input id="${id}Rendimento" type="number" min="0.000001" step="any" inputmode="decimal" value="${rendimentoPadrao}" disabled></label>
     <output for="${id} ${id}Rendimento" hidden></output>`;
   label.before(grupo);
@@ -407,7 +407,7 @@ function preencherQuantidade(id,valor='',reiniciarUnidade=false){
   $(id).value=valor;
   const config=camposDeArea.get(id);
   if(config&&reiniciarUnidade){
-    config.unidade.value='m2';
+    config.unidade.value=valor===''?'caixas':'m2';
     config.rendimento.value=config.rendimento.defaultValue;
   }
   atualizarUnidade(id);
