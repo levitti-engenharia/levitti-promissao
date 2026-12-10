@@ -310,13 +310,13 @@ dialog::backdrop{background:#0008}
 {
 const tiposMaterial = {
   gesso: {nome:'Gesso', unidade:'sacos', previsto:28},
-  piso: {nome:'Piso', unidade:'m²', previsto:0},
-  revestimento: {nome:'Revestimento', unidade:'m²', previsto:0},
+  piso: {nome:'Piso', unidade:'m²', previsto:0, rendimentoPadrao:2.5},
+  revestimento: {nome:'Revestimento', unidade:'m²', previsto:0, rendimentoPadrao:2.3},
   argamassa: {nome:'Argamassa', unidade:'sacos', previsto:0}
 };
 const params = new URLSearchParams(location.search);
 const material = Object.hasOwn(tiposMaterial,params.get('material')) ? params.get('material') : 'gesso';
-const {nome:nomeMaterial,unidade:unidadeMaterial,previsto:CAP} = tiposMaterial[material];
+const {nome:nomeMaterial,unidade:unidadeMaterial,previsto:CAP,rendimentoPadrao=''} = tiposMaterial[material];
 const ehGesso = material === 'gesso';
 const usaCaixas = unidadeMaterial === 'm²';
 const tabelas = ehGesso ? {movs:'gesso_movs',status:'gesso_status'} :
@@ -356,7 +356,7 @@ function configurarUnidade(id,rotuloId){
   const grupo=document.createElement('div');
   grupo.className='quantidade-area';
   grupo.innerHTML=`<label>Unidade<select id="${id}Unidade"><option value="m2">m²</option><option value="caixas">Caixas</option></select></label>
-    <label hidden>m² por caixa<input id="${id}Rendimento" type="number" min="0.000001" step="any" inputmode="decimal" disabled></label>
+    <label hidden>m² por caixa<input id="${id}Rendimento" type="number" min="0.000001" step="any" inputmode="decimal" value="${rendimentoPadrao}" disabled></label>
     <output for="${id} ${id}Rendimento" hidden></output>`;
   label.before(grupo);
   grupo.insertBefore(label,grupo.children[1]);
@@ -406,7 +406,10 @@ function atualizarConversao(id){
 function preencherQuantidade(id,valor='',reiniciarUnidade=false){
   $(id).value=valor;
   const config=camposDeArea.get(id);
-  if(config&&reiniciarUnidade){config.unidade.value='m2';config.rendimento.value=''}
+  if(config&&reiniciarUnidade){
+    config.unidade.value='m2';
+    config.rendimento.value=config.rendimento.defaultValue;
+  }
   atualizarUnidade(id);
 }
 function consumoContagem(k,cont,d,obs,caixas=null){
