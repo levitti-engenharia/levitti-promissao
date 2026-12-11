@@ -257,6 +257,7 @@ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .msheet .acts{display:flex!important;flex-direction:column;align-items:stretch;gap:8px;margin:0}.msheet .acts .btn{width:100%;justify-content:center;min-height:46px}.msheet .sync,.msheet .who{display:flex;align-items:center;gap:6px;padding:2px;font-size:14px}.msheet .who[hidden]{display:none}
 html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit-scrollbar{display:none;width:0;height:0}
 </style>
+<link rel="stylesheet" href="tema-v2.css">
 <script>try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}addEventListener('pageshow',()=>scrollTo(0,0));addEventListener('load',()=>scrollTo(0,0));</script>
 </head>
 <body>
@@ -519,7 +520,7 @@ function renderHead(){
  const a=cur,p=pace(a);$('#aName').textContent=a.name;
  const bits=[];if(a.emp)bits.push('Empresa: '+a.emp);if(a.ini)bits.push('Início: '+brF(a.ini));bits.push(a.item!=null?'Item '+a.item+' da planilha':'Serviço adicionado no app');
  $('#aMeta').textContent=bits.join(' · ');
- $('#aBig').innerHTML=`${p.d}<small> / ${LOTS.length} casas</small>`;
+ $('#aBig').innerHTML=`${p.d}<small> / ${LOTS.length} casas</small>`;$('#aBig').style.setProperty('--p',(p.d/LOTS.length*100).toFixed(1)+'%');
  const f=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:1});
  {const cr=cron(a),el=$('#aCron');if(!cr){el.hidden=false;el.className='cron';el.innerHTML='<span>Este serviço não tem correspondente no cronograma do Prevision.</span>'}else{el.hidden=false;el.className='cron '+(cr.saldo<0?'bad':'good');
  el.innerHTML=`<span>Cronograma: <b>${brF(fromN(cr.start))}</b> a <b>${brF(fromN(cr.end))}</b></span><span>Previsto até hoje: <b>${cr.planned}</b></span><span>Realizado: <b>${p.d}</b></span><span>Saldo: <b class="${cr.saldo<0?'neg':'pos'}">${sg(cr.saldo)} casas</b></span>`+(cr.atr?`<span>Atraso: <b class="neg">${cr.atr} dias</b></span>`:'')+(p.k==='fim'?'':`<span>Previsão (cronograma deslocado): <b>${brF(fromN(cr.fe))}</b> <span class="${cr.dev>0?'neg':'pos'}">(${cr.dev>0?'+'+cr.dev+' dias':'no prazo'})</span>${cr.inh>cr.atr?` <span class="hint">herdado de ${esc(cr.src)}</span>`:''}</span><span>No ritmo real (14 dias): <b>${cr.fp!=null?brF(fromN(cr.fp)):cr.st==='parado'?'serviço parado':'ritmo insuficiente para medir'}</b>${cr.devp!=null?` <span class="${cr.devp>0?'neg':'pos'}">(${cr.devp>0?'+'+cr.devp+' dias':'no prazo'})</span>`:''}</span>`)+`<span class="pv">No Prevision: ${esc(cr.pv)}</span>`}}
@@ -529,7 +530,7 @@ function renderHead(){
 function renderKpis(){
  let tot=0,done=0,w=0,ex=0,lt=0,fe=0,par=0,fp2=0;const t=dn(today());
  for(const a of ACTS){const p=pace(a);done+=p.d;tot+=LOTS.length;if(p.k==='ok'||p.k==='late'||p.k==='stop')ex++;{const cr=cron(a);if(cr&&cr.saldo<0)lt++;if(cr&&cr.fe>fe)fe=cr.fe;if(cr&&cr.st==='parado'&&p.k!=='fim')par++;if(cr&&cr.fp!=null&&cr.fp>fp2)fp2=cr.fp}for(const v of E[a.id])if(isD(v)){const x=dn(v);if(x>t-7&&x<=t)w++}}
- $('#k1').textContent=(done/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+ $('#k1').textContent=(done/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';$('#k1').parentNode.style.setProperty('--p',(done/tot*100).toFixed(1)+'%');
  $('#k2').textContent=w;$('#k3').textContent=lt;
  const pf=dn(D.prevFim);$('#k4').textContent=fe?brF(fromN(fe)):'–';$('#k4l').textContent=fe?`Término previsto da obra · cronograma ${brF(D.prevFim)} (${fe>pf?'+'+(fe-pf)+' dias':fe<pf?(fe-pf)+' dias':'no prazo'})`:'Término previsto da obra';renderCron(fe,par,fp2);
 }
