@@ -3,7 +3,7 @@
    Para reverter: remova a linha <link rel="stylesheet" href="tema-v2.css"> do index.html. */
 :root{--sh:light-dark(0 1px 2px rgb(10 30 60/.06),0 1px 2px rgb(0 0 0/.4));--sh2:light-dark(0 8px 28px rgb(10 30 60/.10),0 8px 28px rgb(0 0 0/.45));--mint:#63b99f;--teal2:#14a89e;--blue:#0b6c93}
 body{background:
- light-dark(radial-gradient(900px 460px at 6% -6%,#d4f1e8 0,transparent 60%),radial-gradient(900px 460px at 100% 0,#d6e0ff 0,transparent 55%),radial-gradient(900px 460px at 6% -6%,#0f3b45 0,transparent 60%),radial-gradient(900px 460px at 100% 0,#101f5e 0,transparent 55%)),var(--bg);
+ radial-gradient(900px 460px at 6% -6%,light-dark(#d4f1e8,#0f3b45) 0,transparent 60%),radial-gradient(900px 460px at 100% 0,light-dark(#d6e0ff,#101f5e) 0,transparent 55%),var(--bg);
  background-attachment:fixed}
 
 /* cabeçalho */
