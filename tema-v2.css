@@ -95,3 +95,39 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;border-bottom:2p
  .stamp{border-radius:16px}
  .sheet{border-radius:22px 22px 0 0}
 }
+
+/* ===== Mapas redesenhados: lotes como blocos, ruas e área de lazer destacadas ===== */
+:root:root{
+ --lot:light-dark(#ffffff,#51668f);--done:light-dark(#0f9f76,#16b888);--prog:light-dark(#f7a600,#ffbe2e)}
+#map,#fvMap{
+ --siteb:light-dark(#eaf1f4,#0b1730);--asph:light-dark(#b9c8d6,#2b3d63);
+ --lot:light-dark(#ffffff,#51668f);--done:light-dark(#0f9f76,#16b888);--prog:light-dark(#f7a600,#ffbe2e);--doneT:#fff}
+#map .site,#fvMap .site{fill:var(--asph);stroke:var(--teal2);stroke-width:5;stroke-linejoin:round}
+#map .lazer,#fvMap .lazer{fill:light-dark(#bfe8d2,#14503f);stroke:light-dark(#3fae82,#34c593);stroke-width:2.5;stroke-dasharray:9 6}
+#map .lazer-t,#fvMap .lazer-t{fill:light-dark(#0d5c40,#c9f5e2);font-weight:700}
+#map .lot polygon,#fvMap .lot polygon{stroke:var(--asph);stroke-width:4;stroke-linejoin:round}
+#map .lot.pend polygon{stroke:var(--pend);stroke-width:4}
+#map .lot.late polygon{fill:color-mix(in srgb,var(--pend) 38%,var(--lot));stroke:var(--pend);stroke-width:3}
+#map .lot.prog.late polygon{fill:var(--prog);stroke:var(--pend);stroke-width:4}
+#map .lot:hover polygon,#fvMap .lot:hover polygon{stroke:#35e0cf;stroke-width:4;filter:brightness(1.12)}
+#map .lot.picked polygon,#map .lot.open polygon{stroke:light-dark(#071b6f,#fff)}
+#map .qlab circle,#fvMap .qlab circle{r:17px;fill:var(--teal2);stroke:#fff;stroke-width:2.5}
+#map .qlab text,#fvMap .qlab text{fill:#fff;font-size:18px;font-weight:800}
+#map .lot.late polygon{fill:light-dark(#ffe3dd,#4b2b3d);stroke-width:3}
+#map .lot.late .d{fill:light-dark(#a8240d,#ffd0c6)}
+#map .lot.late .n{fill:light-dark(#11161d,#fff)}
+#map .lot.prog.late polygon{fill:var(--prog)}
+#map .lot.prog.late .d,#map .lot.prog.late .n{fill:#1a1300}
+
+/* ===== Degradê nos mapas (as cores de cada status são as mesmas) ===== */
+#map .site,#fvMap .site{fill:url(#gSite)}
+#map .lazer,#fvMap .lazer{fill:url(#gLazer)}
+#map .lot polygon,#fvMap .lot polygon{fill:url(#gEmpty)}
+#map .lot.done polygon{fill:url(#gDone)}
+#map .lot.late polygon{fill:url(#gLate)}
+#map .lot.prog polygon,#map .lot.prog.late polygon{fill:url(#gProg)}
+#fvMap .lot polygon[style*="var(--done)"]{fill:url(#gDone)!important}
+#map [style*="fill:var(--done)"],#fvMap [style*="fill:var(--done)"]:not(polygon){fill:url(#gDone)!important}
+#map [style*="fill:var(--prog)"]{fill:url(#gProg)!important}
+.sw[style*="var(--done)"],.bar i{background:linear-gradient(135deg,#4fd1a5,#0b6c93)!important}
+.sw[style*="var(--prog)"],.bar i+i{background:linear-gradient(135deg,#ffd54a,#f08a00)!important}
