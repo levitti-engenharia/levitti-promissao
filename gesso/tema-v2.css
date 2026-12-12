@@ -1,0 +1,42 @@
+/* Tema v2 do Estoque (gesso, piso, revestimento, argamassa) — mesmo visual do ../tema-v2.css.
+   Só aparência: as cores que indicam saldo e andamento dos lotes não mudam.
+   Para reverter: remova a linha <link rel="stylesheet" href="tema-v2.css"> do gesso/index.html. */
+:root{--mint:#63b99f;--teal2:#14a89e;--blue2:#0b6c93;--navy2:#071b6f;
+--grad2:linear-gradient(90deg,#63b99f 0%,#14a89e 30%,#0b6c93 62%,#071b6f 100%);
+--sh:light-dark(0 1px 2px rgb(10 30 60/.06),0 1px 2px rgb(0 0 0/.4));--sh2:light-dark(0 8px 28px rgb(10 30 60/.10),0 8px 28px rgb(0 0 0/.45))}
+
+button{border-radius:12px;transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
+button:hover:not(:disabled){box-shadow:var(--sh)}
+.pri,.pri:hover:not(:disabled),#bulkBtn[aria-pressed=true],.tipos button[aria-pressed=true]{background:linear-gradient(135deg,var(--mint),var(--teal2) 45%,var(--blue2))!important;border-color:transparent!important;color:#fff!important}
+.chips button{border-radius:999px}
+.chips button[aria-pressed=true]{background:linear-gradient(135deg,var(--navy2),var(--blue2))!important;border-color:transparent!important;color:#fff!important;box-shadow:0 4px 12px rgb(11 108 147/.35)}
+input,select,textarea{border-radius:12px}
+input:focus,select:focus,textarea:focus{border-color:var(--teal2);box-shadow:0 0 0 4px rgb(20 168 158/.2)}
+
+/* indicadores */
+.kpi{border-radius:16px;box-shadow:var(--sh)}
+.kpi::before{width:5px!important}
+.kpi b{letter-spacing:-.01em}
+
+/* mapa */
+.mapbox{position:relative;overflow:hidden;border-radius:18px;box-shadow:var(--sh2);padding:18px 12px 12px}
+.mapbox::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--grad2);pointer-events:none}
+#mapViewport{border-radius:14px;background:radial-gradient(light-dark(#c4cddd,#26334b) 1px,transparent 1.5px) 0 0/18px 18px}
+#map .lot polygon,#map .lot rect{stroke-linejoin:round;transition:fill .2s,stroke .2s,opacity .2s}
+#map .lot:hover polygon,#map .lot:focus polygon,#map .lot:hover rect,#map .lot:focus rect{stroke:var(--teal2);stroke-width:3.5;outline:none}
+#map .lot.sel polygon,#map .lot.sel rect{stroke:var(--teal2);stroke-width:5}
+.leg{background:var(--bg);border-radius:12px;padding:10px 14px}
+.leg i{border-radius:5px}
+
+/* painéis */
+#bulk{border-color:var(--teal2);border-radius:18px;box-shadow:var(--sh2)}
+dialog{border-radius:20px;box-shadow:var(--sh2)}
+.nums div{border-radius:14px}
+th{text-transform:uppercase;letter-spacing:.05em;font-size:12px;border-bottom:2px solid color-mix(in srgb,var(--teal2) 40%,var(--line))}
+.qbar{height:14px;border-radius:99px}
+#note{border-radius:14px}
+
+@media(max-width:600px){
+ .mapbox{border-radius:14px;padding:14px 8px 8px}
+ dialog{border-radius:20px 20px 0 0}
+}
