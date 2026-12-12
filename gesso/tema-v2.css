@@ -40,3 +40,27 @@ th{text-transform:uppercase;letter-spacing:.05em;font-size:12px;border-bottom:2p
  .mapbox{border-radius:14px;padding:14px 8px 8px}
  dialog{border-radius:20px 20px 0 0}
 }
+
+/* ===== Mapa redesenhado: lotes como blocos, ruas e quadras destacadas ===== */
+:root:root{--road:light-dark(#b9c8d6,#2b3d63);--empty:light-dark(#ffffff,#51668f);--b1:light-dark(#ffb45c,#d9780f);--b2:light-dark(#6fd6c6,#12998c);--b3:light-dark(#0b7fa8,#0a6fc2)}
+#mapViewport{background:light-dark(#eaf1f4,#0b1730)!important}
+#map .lot rect,#map .lot polygon{stroke:var(--road);stroke-width:2.5;stroke-linejoin:round}
+#map .lot>rect:first-child{rx:9px}
+#map .lot:hover rect,#map .lot:hover polygon{filter:brightness(1.12);stroke:#35e0cf;stroke-width:3}
+#map .lot.sel rect,#map .lot.sel polygon{stroke:light-dark(#071b6f,#fff);stroke-width:4}
+#map g>circle{r:17px;fill:var(--teal2);stroke:#fff;stroke-width:2.5}
+#map g>circle+text{fill:#fff;font-size:18px;font-weight:800}
+/* ===== Degradê no mapa (as cores de cada faixa são as mesmas) ===== */
+#map [fill="var(--empty)"]{fill:url(#gEmpty)}
+#map [fill="var(--b1)"],#map [style*="fill:var(--b1)"]{fill:url(#gB1)!important}
+#map [fill="var(--b2)"],#map [style*="fill:var(--b2)"]{fill:url(#gB2)!important}
+#map [fill="var(--b3)"],#map [style*="fill:var(--b3)"]{fill:url(#gB3)!important}
+#map [fill="var(--ok)"],#map [style*="fill:var(--ok)"]{fill:url(#gDone)!important}
+#map [fill="var(--and)"],#map [style*="fill:var(--and)"]{fill:url(#gProg)!important}
+#map [fill="var(--road)"]{fill:url(#gSite);opacity:1}
+.leg i[style*="--empty"]{background:linear-gradient(135deg,light-dark(#fff,#5f76a3),light-dark(#dde8f0,#3c507a))!important}
+.leg i[style*="--b1"]{background:linear-gradient(135deg,#ffb347,#d35f08)!important}
+.leg i[style*="--b2"]{background:linear-gradient(135deg,#5fd9bd,#0f8a92)!important}
+.leg i[style*="--b3"]{background:linear-gradient(135deg,#1fa6e0,#173a9e)!important}
+.leg i[style*="--ok"]{background:linear-gradient(135deg,#4fd1a5,#0b6c93)!important}
+.leg i[style*="--and"]{background:linear-gradient(135deg,#ffd54a,#f08a00)!important}
