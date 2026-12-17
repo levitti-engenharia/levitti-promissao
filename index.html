@@ -295,32 +295,6 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
    <div class="scroll"><table class="stack"><thead><tr><th>Serviço</th><th class="r">Previsto até hoje</th><th class="r">Realizado</th><th class="r">Saldo (casas)</th><th class="r">Atraso</th><th class="r">Fim no cronograma</th><th class="r">Previsão (cronograma deslocado)</th><th class="r">Desvio</th><th class="r">No ritmo real</th></tr></thead><tbody id="cTab"></tbody></table></div>
    <p class="hint" id="cNote" style="margin:12px 0 0"></p>
   </section>
-  <div class="grid2">
-   <section class="card sec" aria-label="Produção por período">
-    <h3>Produção por período</h3>
-    <div class="row">
-     <label>De<input type="date" id="pFrom"></label>
-     <label>Até<input type="date" id="pTo"></label>
-     <div class="chips" id="pQuick">
-      <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
-      <button class="chip" data-p="w" aria-pressed="false">Semana atual</button>
-      <button class="chip" data-p="30" aria-pressed="false">30 dias</button>
-     </div>
-    </div>
-    <p class="hint" id="pAct" style="margin:12px 0 0"></p>
-    <div class="days" id="pDays"></div>
-    <div class="dlab" id="pLab"></div>
-    <div class="row" style="justify-content:space-between;margin-top:18px">
-     <b class="cond" style="font-size:18px">Todos os serviços no período</b>
-     <button class="btn" id="bCopy" type="button">Copiar relatório</button>
-    </div>
-    <table class="stack"><thead><tr><th>Serviço</th><th class="r">Casas</th><th>Lotes</th></tr></thead><tbody id="pTab"></tbody></table>
-   </section>
-   <section class="card sec" aria-label="Últimos lançamentos">
-    <h3>Últimos lançamentos no app</h3>
-    <ul class="log" id="log"></ul>
-   </section>
-  </div>
  </details>
 
  <div class="main">
@@ -385,6 +359,32 @@ html.gon{scrollbar-width:none}html.gon::-webkit-scrollbar,html.gon body::-webkit
     <button class="btn" data-m="cancel" type="button">Cancelar</button>
    </div>
   </section>
+  <div class="grid2">
+   <section class="card sec" aria-label="Produção por período">
+    <h3>Produção por período</h3>
+    <div class="row">
+     <label>De<input type="date" id="pFrom"></label>
+     <label>Até<input type="date" id="pTo"></label>
+     <div class="chips" id="pQuick">
+      <button class="chip" data-p="7" aria-pressed="false">7 dias</button>
+      <button class="chip" data-p="w" aria-pressed="false">Semana atual</button>
+      <button class="chip" data-p="30" aria-pressed="false">30 dias</button>
+     </div>
+    </div>
+    <p class="hint" id="pAct" style="margin:12px 0 0"></p>
+    <div class="days" id="pDays"></div>
+    <div class="dlab" id="pLab"></div>
+    <div class="row" style="justify-content:space-between;margin-top:18px">
+     <b class="cond" style="font-size:18px">Todos os serviços no período</b>
+     <button class="btn" id="bCopy" type="button">Copiar relatório</button>
+    </div>
+    <table class="stack"><thead><tr><th>Serviço</th><th class="r">Casas</th><th>Lotes</th></tr></thead><tbody id="pTab"></tbody></table>
+   </section>
+   <section class="card sec" aria-label="Últimos lançamentos">
+    <h3>Últimos lançamentos no app</h3>
+    <ul class="log" id="log"></ul>
+   </section>
+  </div>
  </div>
 
  <p class="hint" style="margin-top:18px">Base inicial: planilha “PRODUÇÃO DIÁRIA LEVITTI PROMISSÃO” (aba Serviços Executados), levantamento de <span id="lev"></span>. Mapa: implantação MAPA_OBRA. Os lançamentos feitos aqui ficam salvos para toda a equipe; só quem tem acesso aprovado pode lançar.</p>
