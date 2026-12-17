@@ -587,6 +587,17 @@ function renderSheet(){const l=openLot,id=cur.id;if(!l)return;
  $('#sWho').textContent=!canWrite?(uid?'Somente leitura: seu acesso para lançar ainda não foi aprovado.':'Somente leitura: entre com sua conta aprovada para lançar.'):last?`Último lançamento: ${names[last.u]||'alguém da equipe'}, ${new Date(last.t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.`:'Dado vindo da planilha.';
  $('#sAll').innerHTML=ACTS.map(a=>{const v=E[a.id][LI[l]];return `<button type="button" data-id="${a.id}"><i class="${isD(v)?'done':v==='and'?'prog':''}"></i><span>${esc(a.name)}</span><span class="hint">${isD(v)?brF(v):v==='and'?'andamento':''}</span></button>`}).join('');
 }
+/* Observação: ao clicar para escrever, já começa com a data do dia (nova linha se já houver texto) */
+const obsData=()=>{const [y,m,d]=today().split('-');return d+'/'+m+'/'+y+' - '};
+const obsLimpa=v=>v.replace(/(^|\n)[ \t]*\d{2}\/\d{2}\/\d{4}[ \t]*[-–]?[ \t]*$/,'').trim();
+$('#sObs').addEventListener('focus',e=>{const t=e.target;if(t.disabled||t.readOnly)return;const p=obsData(),v=t.value;
+ if(!v.trim())t.value=p;else if(!v.split('\n').pop().startsWith(p))t.value=v.replace(/\s+$/,'')+'\n'+p;
+ const n=t.value.length;t.setSelectionRange(n,n)});
+/* Enter = nova linha já com a data de hoje; Shift+Enter = quebra de linha simples */
+$('#sObs').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;const t=e.target;if(t.disabled||t.readOnly)return;e.preventDefault();
+ const p=obsData(),v=t.value,ult=v.split('\n').pop();
+ if(!v.trim()||ult.trim()===p.trim()){if(!v.trim())t.value=p;}else t.value=v.replace(/\s+$/,'')+'\n'+p;
+ const n=t.value.length;t.setSelectionRange(n,n)});
 function closeSheet(){$('#sheet').hidden=true;$('#scrim').hidden=true;const l=openLot;openLot=null;renderMap();const g=l&&document.querySelector(`.lot[data-l="${l}"]`);if(g)g.focus()}
 /* ---------- gravação ---------- */
 const queues={};
@@ -603,7 +614,7 @@ function entry(v,extra){return{v,t:Date.now(),u:uid||'',...(extra||{})}}
 function saveSheet(){const l=openLot,id=cur.id;if(!l)return;if(!canWrite){closeSheet();needAccess();return}const body={};
  const nv=sv.v==='done'?($('#sDate').value||today()):sv.v==='prog'?'and':'';
  if(nv!==E[id][LI[l]])body.c={[l]:entry(nv)};
- const r=rv(id,l),obs=$('#sObs').value.trim();
+ const r=rv(id,l),obs=obsLimpa($('#sObs').value);
  if((r?r.v||'':'')!==sv.r||(r&&r.o||'')!==obs)body.r={[l]:entry(sv.r,obs?{o:obs}:{o:''})};
  if(!body.c&&!body.r){closeSheet();return}write(id,body);toast('Lançamento salvo: '+cur.name+linkTxt(id)+' · '+l);closeSheet()}
 /* ---------- seleção múltipla ---------- */
