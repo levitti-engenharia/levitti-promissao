@@ -593,6 +593,8 @@ const obsLimpa=v=>v.replace(/(^|\n)[ \t]*\d{2}\/\d{2}\/\d{4}[ \t]*[-–]?[ \t]*$
 $('#sObs').addEventListener('focus',e=>{const t=e.target;if(t.disabled||t.readOnly)return;const p=obsData(),v=t.value;
  if(!v.trim())t.value=p;else if(!v.split('\n').pop().startsWith(p))t.value=v.replace(/\s+$/,'')+'\n'+p;
  const n=t.value.length;t.setSelectionRange(n,n)});
+/* Ao sair do campo sem escrever nada depois da data, a data some */
+$('#sObs').addEventListener('blur',e=>{const t=e.target;if(t.disabled||t.readOnly)return;t.value=t.value.replace(/(^|\n)[ \t]*\d{2}\/\d{2}\/\d{4}[ \t]*[-–]?[ \t]*$/,'').replace(/\s+$/,'')});
 /* Enter = nova linha já com a data de hoje; Shift+Enter = quebra de linha simples */
 $('#sObs').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.isComposing)return;const t=e.target;if(t.disabled||t.readOnly)return;e.preventDefault();
  const p=obsData(),v=t.value,ult=v.split('\n').pop();
